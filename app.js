@@ -69,10 +69,12 @@ function changed(){draft=$('thought').value;$('message').textContent='';suggest(
 function addGap(q){questionAdded=true;$('gapbox').hidden=false;if(!pending)pending=q;$('gap').value=pending;$('gap').focus()}
 function topic(s){let w=words(s);return prompts.find(p=>words(p[1]).some(t=>w.includes(t)))}
 function textOf(n){return [n.title,n.lesson,n.source,n.tags,n.gap,n.answer,...n.history.flatMap(r=>[r.context,r.detail])].join(' ')}
-function related(s){
+// A review changes whether the original may be reused, never the historical record.
+function heldNote(n){return n.history.some(h=>['retained','corrected','failed'].includes(h.result))}
+function related(s,manual=false){
 let keys=words(s).filter(w=>w.length>0&&!words('and was the for you are but what how that this did with from have').includes(w)),t=topic(s)
 return notes.map((n,i)=>{let body=textOf(n),bag=words(body),hits=keys.filter(k=>bag.includes(k)),same=t&&topic(body)===t
-return {n,i,why:[...hits,...(same?[t[0]+' topic']:[])].join(' · '),score:hits.length+Number(!!same)}}).filter(x=>x.score).sort((a,b)=>b.score-a.score)}
+return {n,i,why:[...hits,...(same?[t[0]+' topic']:[])].join(' · '),score:hits.length+Number(!!same)}}).filter(x=>x.score&&(manual||!heldNote(x.n))).sort((a,b)=>b.score-a.score)}
 function suggest(){
 let t=topic(draft),matches=related(draft).slice(0,3)
 let q=t?t[2]:words(draft).length===1?'What made you look this up?':'What would you need to check before acting?'
@@ -84,8 +86,8 @@ notes.unshift({title:s.length>75?s.slice(0,72)+'…':s,lesson:s,source:source.tr
 let ok=persist('Save note');if(!ok)return;draft=pending=source='';questionAdded=false;desk(2);$('message').textContent=ok?'Saved on this browser.':'Memory only. Export before closing.'}
 function listNotes(){
 let q=$('query').value.trim()
-let items=(q?related(q):notes.map((n,i)=>({n,i}))).filter(x=>page!==3||x.n.gap&&!x.n.answer)
-$('feed').innerHTML=items.map(({n,i,why})=>`<article><small>${esc(n.date)} ${n.source?' · '+esc(n.source):''}</small><h3>${esc(n.title)}</h3>${n.lesson!==n.title?'<p>'+esc(n.lesson)+'</p>':''}
+let items=(q?related(q,true):notes.map((n,i)=>({n,i}))).filter(x=>page!==3||x.n.gap&&!x.n.answer)
+$('feed').innerHTML=items.map(({n,i,why})=>`<article><small>${esc(n.date)} ${n.source?' · '+esc(n.source):''}</small><h3>${esc(n.title)}</h3>${heldNote(n)?'<p><b>Excluded from automatic Recall.</b> A review records an error, correction or failed transfer. Save a separate, checked version before reusing it. Earlier copies may still contain this information.</p>':''}${n.lesson!==n.title?'<p>'+esc(n.lesson)+'</p>':''}
 ${why?'<p>Matched '+esc(why)+'</p>':''}
 ${n.gap?'<div class=question><small>'+(n.answer?'Answered':'Open question')+'</small><br>'+esc(n.gap)+(n.answer?'<p>'+esc(n.answer)+'</p>':'')+'</div>':''}
 <div class=line>${n.work?'<button onclick="resumeWork('+i+')">Continue working</button>':''}<button onclick="editGap(${i})">${n.gap?(n.answer?'Revisit':'Answer'):'Add question'}</button><button onclick="review(${i})">Review outcome</button><button class=link onclick="removeNote(${i})">Delete</button></div>${n.history.map(reviewText).join('')}</article>`).join('')||'<p class=empty>'+(q?'No matches. Try another word.':page===3?'No open questions. Keep a suggested question when saving a thought.':'Your first saved thought will appear here.')+'</p>'}
@@ -190,9 +192,10 @@ async function respond(){
  const refs=!direct&&useNotes?related(ask).filter(x=>x.why.split(' · ').some(w=>w.length>=4&&!/^(some|like|this|they|would|could|your|there|were|where|when|want|need|what|help|more|have|about|with|from|that|just)$/i.test(w))).slice(0,3).map(({n,why})=>({title:n.title,body:[n.lesson,n.gap,n.answer].filter(Boolean).join(' · ').slice(0,600),why,open:n.answer?'':n.gap})):[]
  let gap='',reply='',reason='',calls=0,ai=false,draft='',history=[],options
  const wantsDraft=/\b(write|draft|make|build|plan|design|create|compose|rewrite|revise|generate|prepare|produce)\b/i.test(ask)||!!(prior?.gap&&prior.wantsDraft&&!direct)
- const recent=turns.slice(working?.through||0).filter(t=>!t.intent).slice(-3)
+ const boundary=turns.findLastIndex(t=>t.refs.some(r=>notes.some(n=>heldNote(n)&&n.title===r.title)))
+ const recent=turns.slice(Math.max(working?.through||0,boundary+1)).filter(t=>!t.intent).slice(-3)
  const previous=recent.findLast(t=>t.draft)
- const brief=working?.body.slice(-1200)||previous?.draft.slice(0,1000)||''
+ const brief=(boundary<0?working?.body.slice(-1200):'')||previous?.draft.slice(0,1000)||'' 
  busy=true;statusLine();$('conversation').classList.add('waiting')
  const started=performance.now(),provider=modelName()
  if(direct){[reply,gap]=direct;reason=intent?intent.reason:publicCheck?'External lookup requires a separate topic and approval.':'Read from this tab using a built-in check.'}
@@ -217,6 +220,7 @@ async function respond(){
  reason='Local rules · '+state.fallback.why
  }
  if(!reason)reason='The model did not complete this request.'
+ if(boundary>=0&&!direct)reason+=' Earlier context and the working copy were withheld because a previously used note has an adverse review.'
  recordCheck('Ask',direct?'Direct check':ai?'Model response':calls?'Held':'Guided check',reason)
  turns.push({intent:intent?.kind,tool:intent?.tool,publicCheck,wantsDraft,draft,provider,reason,calls,options,focus:state?.focus,elapsed:Math.round(performance.now()-started),direct:!!direct,ask,refs,reply,gap,ai,count:calls?history.length:0});busy=false;inputText=''
  if(page===4){chat();$('conversation').scrollIntoView({block:'nearest'});$('ask').focus({preventScroll:true})}
