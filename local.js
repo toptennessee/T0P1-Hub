@@ -26,7 +26,7 @@ function releaseModel(reason='Model stopped. Cached files may remain on this dev
  else engine?.destroy?.()
  worker=null;engine=null
  const pending=waiting;waiting=null
- statusText=browserState;modelMessage=reason
+ statusText=browserState;modelMessage=reason;testResult=reason
  if(pending)pending.reject(Error(reason))
  else busy=false
  recordCheck('Local model','Stopped',reason)
@@ -43,7 +43,7 @@ function requestLocal(task){
 }
 async function loadLocal(){
  if(busy||engine||worker||gpuStatus!=='Adapter detected')return
- busy=true;modelMessage='Loading WebLLM…';statusText='Preparing Qwen…'
+ testResult='';busy=true;modelMessage='Loading WebLLM…';statusText='Preparing Qwen…'
  try{
   worker=new Worker('./local-worker.js?v=8',{type:'module'})
   statusLine()
@@ -65,7 +65,7 @@ async function loadLocal(){
  finally{busy=false;statusLine()}
 }
 function localPanel(){
- return `<details id=localOptions><summary>Run a downloadable model</summary>
+ return `<details id=localOptions><summary>Start Qwen · check graphics and review download</summary>
  <p><b>Qwen2.5 1.5B Instruct</b> · An existing open-weight model. Runs in this tab via WebLLM. Check compatibility before downloading.</p>
  <p>About 869 MB of weights plus runtime files. Check storage and graphics limits before starting. Downloads use jsDelivr, GitHub and Hugging Face. These hosts receive download requests. Prompts are processed locally.</p>
  <p>Stop any active model to switch. A cached copy may be reused next time.</p>

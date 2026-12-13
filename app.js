@@ -93,25 +93,51 @@ function editGap(i){let n=notes[i];$('info').innerHTML=`<h2>${esc(n.title)}</h2>
 fetch('results.json').then(r=>r.json()).then(data=>{rows=data;if(page<2)show(page)}).catch(()=>{if(page<2)$('view').textContent='Test data unavailable. Recall still works.'})
 const turns=[]
 let engine=null, statusText='Checking for on-device AI…', busy=false, inputText='',useNotes=true
+let testResult=''
+async function testAIResponse(){
+ if(!engine||busy)return
+ const active=engine,label=modelName(),start=performance.now()
+ busy=true;testResult='Testing '+label+'…';statusLine()
+ let session,timer
+ try{
+ const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new DOMException('Timeout','TimeoutError')),30000)})
+ const run=async()=>{
+ session=await active.clone()
+ if(!busy||engine!==active){session.destroy();throw Error()}
+ const prompt='Reply with one word. Name a fruit.'
+ return (await session.prompt(prompt,active.local?{short:true}:{})).trim()
+ }
+ const result=await Promise.race([run(),timeout])
+ if(!result)throw Error()
+ testResult=label+' replied in '+Math.round(performance.now()-start)+' ms · “'+result.slice(0,100)+'”'
+ }catch(e){
+ if(engine===active)releaseModel(label+' test failed ('+e.name+'). Restart the model and try again.')
+ }finally{
+ clearTimeout(timer);busy=false;statusLine();session?.destroy?.()
+ }
+}
 function statusLine(){
  if(page!==4)return
- updateLocal();$('state').textContent=statusText
+ updateLocal();$('state').textContent=engine?modelName()+' active · Refresh ends this session':busy?statusText:'AI off · '+statusText
+ $('testAI').hidden=!engine
+ $('testAI').disabled=busy
+ $('testReport').textContent=testResult
  $('enable').hidden=!!engine||!window.LanguageModel||statusText.startsWith('Unavailable')
  $('enable').disabled=busy
  $('send').disabled=busy
- $('send').textContent=busy?'Working…':engine?'Ask T0P1 ↑':'Ask T0P1 ↑'
+ $('send').textContent=busy?'Working…':engine?'Ask T0P1 ↑':'Check without AI ↑'
  $('ask').disabled=busy
 }
 async function detect(){
  try{
  const a=window.LanguageModel?await LanguageModel.availability():'unavailable'
- browserAvailability=a;statusText=a==='unavailable'?'Unavailable on this device · Rules only':a==='available'?'Local model available · Currently rules only':'Rules only · Enabling AI may download several GB'
+ browserAvailability=a;statusText=a==='unavailable'?'Unavailable on this device · Rules only':a==='available'?'Browser AI available':'Rules only · Enabling AI may download several GB'
  }catch{statusText='Unavailable in this browser · Rules only'}
  browserState=statusText;statusLine()
 }
 async function enableAI(){
  if(busy||engine)return
- busy=true;statusText='Loading local model…';statusLine()
+ testResult='';busy=true;statusText='Loading local model…';statusLine()
  try{
  engine=await LanguageModel.create({monitor(m){m.addEventListener('downloadprogress',e=>{statusText='Loading model · '+Math.round(e.loaded*100)+'%';statusLine()})}})
  statusText='On-device AI ready · No external actions'
@@ -124,9 +150,11 @@ function chat(){
  <div id=conversation>${turns.map((t,i)=>`<div class=bubble>${esc(t.ask)}</div><article><span class=tag>${t.direct?'App check · No AI':t.ai?esc(t.provider)+' · Draft':'Guided check · No AI'}</span><div class=reply>${esc(t.reply)}</div><div class=question><b>Open question</b><p>${esc(t.gap)}</p></div>
  <details><summary>What informed this? · ${t.refs.length} related notes</summary><p>Your message is the starting point. The facts have not been independently verified.</p>${t.refs.map(r=>'<div class=muted><b>'+esc(r.title)+'</b><p>'+esc(r.body)+'</p><small>Matched '+esc(r.why)+'</small></div>').join('')}<p>${t.direct?'Read from this session at the time of the request. No model was asked.':t.ai?'Generated in '+t.elapsed+' ms. Model context included '+t.count+' earlier turns.':'A keyword rule selected this question. It cannot answer general questions.'}</p></details>
  <div class=line><button onclick="saveTurn(${i})" ${t.saved?'disabled':''}>${t.saved?'Saved and checked ✓':'Save to Recall'}</button><button class=link onclick="follow(${i})">Answer the question</button></div></article>`).join('')}</div>
- <div class=box><textarea aria-label="Ask T0P1" id=ask placeholder="Write in your own words…" oninput="inputText=this.value;draftContext()" onkeydown="if((event.ctrlKey||event.metaKey)&&event.key==='Enter')respond()">${esc(inputText)}</textarea><div class=row><label><input type=checkbox ${useNotes?'checked':''} onchange="useNotes=this.checked;compose()"> Include related Recall notes</label><button class=primary id=send onclick="respond()"></button></div></div>
- ${workspaceTools()}<div class=line><small id=state></small><button id=enable class=chip onclick="plan('browser')">Review browser AI</button><button hidden id=release onclick="releaseModel()">Stop model</button></div>
+ <div class=line><small id=state></small><button id=enable class=chip onclick="plan('browser')">Review browser AI</button><button hidden id=testAI onclick="testAIResponse()">Test AI</button><button hidden id=release onclick="releaseModel()">Stop model</button></div>
  ${localPanel()}
+ <small role=status id=testReport></small>
+ <div class=box><textarea aria-label="Ask T0P1" id=ask placeholder="Write in your own words…" oninput="inputText=this.value;draftContext()" onkeydown="if((event.ctrlKey||event.metaKey)&&event.key==='Enter')respond()">${esc(inputText)}</textarea><div class=row><label><input type=checkbox ${useNotes?'checked':''} onchange="useNotes=this.checked;compose()"> Include related Recall notes</label><button class=primary id=send onclick="respond()"></button></div></div>
+ ${workspaceTools()}
  <p><small>Chat stays in this tab. Only notes you choose to save persist here. Clear chat before changing context. No browsing or account access.</small></p>
  <details><summary>How the membrane works here</summary><p>Keep your input intact → find up to three related notes by keyword → separate suggestions from evidence → surface an unanswered question → wait for approval before saving → read back the saved note. This browser version cannot run the private Python engine.</p></details></div>`
  statusLine();compose();drawScenario()
@@ -150,7 +178,7 @@ async function respond(){
  if(!parts[0].trim())throw Error()
  reply=parts[0];gap=parts[1]||gap;ai=true
  }finally{session.destroy()}
- }catch{reply='The local model could not answer. Try a shorter message. '+reply}
+ }catch(e){reply=provider+' could not answer ('+e.name+'). '+(engine?'Select Test AI to check this session.':'Restart the model above the message box.')}
  }
  recordCheck('Ask',direct?'Direct check':ai?'Model draft':'Rules only',direct?'Used app state without a model.':'Related notes are context, not independent proof.')
  turns.push({provider,elapsed:Math.round(performance.now()-started),direct:!!direct,ask,refs,reply,gap,ai,count:history.length});busy=false;inputText=''
