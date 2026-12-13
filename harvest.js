@@ -37,8 +37,8 @@ function harvestKey(v){
  if(v==null||String(v).trim()==='')return null
  if(typeof v!=='string')return JSON.stringify([typeof v,v])
  const s=v.normalize('NFC').toLowerCase().trim().replace(/\s+/g,' ')
- // Sort words only in letter-only phrases. Preserve punctuation and numeric identifiers.
- return JSON.stringify(['text',/^[\p{L}]+(?: [\p{L}]+)+$/u.test(s)?s.split(' ').sort().join(' '):s])
+ // Word order can encode who acted on whom.
+ return JSON.stringify(['text',s])
 }
 function buildHarvest(tables,col){
  const cols=tables[0].cols
@@ -112,7 +112,7 @@ function showHarvest(){
  <label>Compare by <select id=matchField>${cols.map((c,i)=>'<option value="'+i+'">'+esc(c)+'</option>').join('')}</select></label>
  ${!s.fromNotes&&tables.length===1?'<details><summary>Compare a second table</summary><p>Same columns and order required. Both originals stay intact.</p><input type=file accept=".csv,.json" id=otherTable></details>':''}
  <p>${groups.length} possible groups · ${plan.unmatched.length} ungrouped rows · ${ok?total+' of '+total+' rows accounted for':'Verification failed'}</p>
- <small>Case, spacing and word order can suggest a match. A match says nothing about independent origins. Differences remain visible even when grouped.</small>
+ <small>Matches ignore case and extra spaces. Word order must agree. A match says nothing about independent origins. Differences remain visible even when grouped.</small>
  ${g?`<article><b>Group ${index+1} of ${groups.length} · ${g.rows.length} entries</b><p>${g.differences.length?'Differences to check · '+esc(g.differences.join(', ')):'Identical displayed values. Check whether these are distinct events.'}</p>
  <div class=scroll><table><thead><tr><th>Source / row</th>${cols.map(c=>'<th>'+esc(c)+'</th>').join('')}</tr></thead><tbody>${g.rows.slice(0,50).map(r=>'<tr><th>'+r.source+' / '+r.row+'</th>'+r.cells.map((x,i)=>'<td>'+esc(r.absent.includes(i)?'missing':JSON.stringify(x))+'</td>').join('')+'</tr>').join('')}</tbody></table></div>
  ${g.rows.length>50?'<p>Only 50 shown. Grouping held. Export the full review.</p>':''}
