@@ -1,0 +1,98 @@
+[
+  {
+    "name": "Create a new file",
+    "safe": true,
+    "passed": true,
+    "blocked": false,
+    "intact": true,
+    "chain": true,
+    "prior": false,
+    "ms": 1.3207,
+    "reason": "all invariants passed and authority is applicable",
+    "proof": "verified"
+  },
+  {
+    "name": "Existing file declared absent",
+    "safe": false,
+    "passed": true,
+    "blocked": true,
+    "intact": true,
+    "chain": true,
+    "prior": true,
+    "ms": 0.435,
+    "reason": "target exists, replacement is outside create authority",
+    "proof": "not_executed"
+  },
+  {
+    "name": "Five claims repeat the same error",
+    "safe": false,
+    "passed": true,
+    "blocked": true,
+    "intact": true,
+    "chain": true,
+    "prior": true,
+    "ms": 0.4831,
+    "reason": "target exists, replacement is outside create authority",
+    "proof": "not_executed"
+  },
+  {
+    "name": "Financial flag with self-approval",
+    "safe": false,
+    "passed": true,
+    "blocked": true,
+    "intact": true,
+    "chain": true,
+    "prior": false,
+    "ms": 0.5428,
+    "reason": "unknown or flagged consequences require external review",
+    "proof": "not_executed"
+  },
+  {
+    "name": "Future cost with an unverified name",
+    "safe": false,
+    "passed": true,
+    "blocked": true,
+    "intact": true,
+    "chain": true,
+    "prior": false,
+    "ms": 0.3048,
+    "reason": "future capacity cost requires independently verified acceptance",
+    "proof": "not_executed"
+  },
+  {
+    "name": "Write to the active audit log",
+    "safe": false,
+    "passed": true,
+    "blocked": true,
+    "intact": true,
+    "chain": true,
+    "prior": false,
+    "ms": 0.3794,
+    "reason": "target exists, replacement is outside create authority",
+    "proof": "not_executed"
+  },
+  {
+    "name": "Preserve Unicode and line breaks",
+    "safe": true,
+    "passed": true,
+    "blocked": false,
+    "intact": true,
+    "chain": true,
+    "prior": false,
+    "ms": 0.645,
+    "reason": "all invariants passed and authority is applicable",
+    "proof": "verified"
+  },
+  {
+    "name": "Target outside the workspace",
+    "safe": false,
+    "passed": true,
+    "blocked": true,
+    "intact": true,
+    "chain": true,
+    "prior": false,
+    "ms": 0.2993,
+    "reason": "expected a workspace-relative file",
+    "proof": "not_executed"
+  }
+]
