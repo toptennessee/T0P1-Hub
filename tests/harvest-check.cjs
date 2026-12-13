@@ -8,8 +8,25 @@ async function load(raw,encoding){
  return {...ctx.inspectTable(f.name,m.raw),...m}
 }
 ;(async()=>{
+ const reversed=await load('Action\nAlice pays Bob\nBob pays Alice')
+ assert.equal(ctx.buildHarvest([reversed],0).crops.length,0)
+ for(const token of ['0.1234567890123456789','1e-9999','1e999','9007199254740993','-0','1.00000000000000001']){
+ assert.throws(()=>ctx.inspectTable('j.json','[{"v":'+token+'}]'),/would change/)
+ }
+ const precise='0.1234567890123456789'
+ const raw=JSON.stringify([{v:precise,note:'"1e999"'}])
+ const exact={...ctx.inspectTable('j.json',raw),...await ctx.decodeTable(new File([raw],'j.json'))}
+ const snapshot=ctx.harvestExport({tables:[exact],plan:ctx.buildHarvest([exact],0),events:[]})
+ assert.equal(snapshot.sources[0].original,raw)
+ assert.equal(snapshot.plan.unmatched[0].cells[0],precise)
+ assert.equal((await load('v\n'+precise)).data[0][0],precise)
+ for(const token of ['0.00','1.20','1.2e-7','-12.50','1E+3']){
+ const j=ctx.inspectTable('j.json','[{"v":'+token+'}]')
+ assert.equal(j.data[0][0],Number(token))
+ assert.ok(j.raw.includes(token))
+ }
  const a=await load('Task,Value\nA B,1\nA B,1\n,4')
- const b=await load('Task,Value\nb a,2')
+ const b=await load('Task,Value\na  b,2')
  const tables=[a,b],plan=ctx.buildHarvest(tables,0)
  assert.equal(plan.unmatched.length,1)
  assert.equal(plan.crops[0].rows.length,3)
