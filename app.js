@@ -2,7 +2,7 @@ let rows=[],notes=[],page=0,metrics=[],reviews=[],key='t0p1.recall.v1'
 const $=id=>document.getElementById(id)
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const avg=a=>a.reduce((x,y)=>x+y,0)/a.length
-function save(){try{localStorage.setItem(key,JSON.stringify(notes))}catch{alert('Storage unavailable. Export your records before closing.')}}
+function save(){try{localStorage.setItem(key,JSON.stringify(notes));return true}catch{alert('Storage unavailable. Export your records before closing.')}}
 function download(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({tests:rows,recall:notes},null,2)],{type:'application/json'}));a.download='T0P1-records.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function dial(m,big=false){
 let v=m.value??'—',p=m.pct,ink=big?'#93e9c0':p==null?'#97aaa6':m.bad&&p>0||!m.bad&&p<100?'#c57624':'#12826a'
@@ -31,24 +31,65 @@ function reviewText(r){return '<article><b>'+esc(r.name||r.version)+'</b><p>'+es
 function explain(i){
 let m=metrics[i];$('info').innerHTML='<h2>'+m.name+'</h2><div class=line>'+dial(m)+'<b>'+m.label+'</b></div><p>'+m.why+'</p><div class=muted>'+(m.local?'Self-reported in Recall on this browser. '+(!m.data.length?'Add a lesson and review it to start measuring.':'These judgments have no external verification.'):'Fixed test snapshot. Open a case to inspect the engine’s decision and independent checks.')+'</div>'+m.data.map(m.local?reviewText:record).join('')+(m.local?'<button class=primary onclick="modal.close();show(2)">Open Recall →</button>':'');$('modal').showModal()}
 function show(i){
-page=i;calculate();document.querySelectorAll('nav button').forEach((b,j)=>b.classList.toggle('on',j===i))
+page=i;calculate();document.querySelectorAll('nav button').forEach((b,j)=>b.classList.toggle('on',[2,3,0,1][j]===i))
 let m=metrics[8],n=rows.filter(r=>r.passed).length
 if(i===0)$('view').innerHTML='<div class=row><h1>Measurement hub</h1><span class=tag>Test snapshot + personal reviews</span></div><p>These tests check file creation. Recall finds shared words and uses your own reviews. Neither measures autonomous learning.</p><div class=hero>'+dial(m,true)+'<div><span class=tag>Test pass rate · Local file operations</span><h2>'+n+' of '+rows.length+' tests met expectations</h2><p>'+metrics[0].label+' prevented. '+metrics[1].label+' blocked.</p><button onclick="explain(8)">Inspect outcomes ↗</button></div></div><div class=row><h2>All measurements</h2><small>— means no data yet</small></div><div class=grid>'+metrics.map((x,j)=>'<button class=card onclick="explain('+j+')"><span class=arrow>↗</span>'+dial(x)+'<div><span class=tag>'+(x.local?'Recall':'Core tests')+'</span><h3>'+x.name+'</h3><small>'+x.label+'</small></div></button>').join('')+'</div><p>Lower is better for losses, unnecessary blocks and retained errors. Time is shown in measured units. No overall intelligence score is inferred.</p>'
 if(i===1)$('view').innerHTML='<h1>Evidence</h1><p>Eight isolated tests against the Python engine. Each expected result was defined before execution. This snapshot does not update when GitHub changes.</p><article>'+rows.map(record).join('')+'</article><section><h2>Personal reviews</h2>'+(reviews.map(reviewText).join('')||'<p>No reviews yet. Record an outcome in Recall.</p>')+'</section>'
-if(i===2)recall()
+if(i===2||i===3)desk(i)
 window.scrollTo(0,0)}
-function recall(){
-$('view').innerHTML=`<h1>Recall</h1><p>Save what you learned, find it in another context and record what happened. Stored only in this browser. Export before clearing site data.</p>
-<article><h2>What are you working on?</h2><p>Matching uses shared words in the lesson, source and tags. A match suggests relevance, never permission to act.</p><input aria-label="Find a lesson" id=query oninput="matches()" placeholder="Try a word, situation or topic…"><div id=matches></div></article>
-<article><h2>Capture a lesson</h2><form id=add><label>Word, question or observation<input name=title required placeholder="What did you notice?"></label><label>What you learned and when it applies<textarea name=lesson required></textarea></label><label>Source or original situation<input required name=source></label><label>Related words<input name=tags placeholder="Optional"></label><button class=primary>Save lesson</button></form></article>`
-$('add').onsubmit=e=>{e.preventDefault();let x=Object.fromEntries(new FormData(e.target));if(![x.title,x.lesson,x.source].every(v=>v.trim()))return alert('Please fill in the lesson and its source.');notes.unshift({...x,date:new Date().toLocaleDateString(),history:[]});save();show(2)};matches()}
 const words=s=>[...new Set(s.toLowerCase().match(/[\p{L}\p{N}]+/gu)||[])]
-function matches(){
-let q=words($('query').value)
-$('matches').innerHTML=notes.map((x,i)=>{let bag=words([x.title,x.lesson,x.source,x.tags].join(' '));return {x,i,h:q.filter(w=>bag.includes(w))}}).filter(o=>!q.length||o.h.length).sort((a,b)=>b.h.length-a.h.length).map(({x,i,h})=>`<article><div class=row><h3>${esc(x.title)}</h3><small>${x.date}</small></div><p>${esc(x.lesson)}</p><p>Source · ${esc(x.source)} · ${esc(x.tags)}</p><p class=tag>${h.length?'Matched · '+esc(h.join(', ')):'Saved lesson'} ${x.history.some(r=>r.result==='retained')?' · Flagged for review':''}</p><div class=line><button onclick="review(${i})">Review outcome</button><button onclick="removeNote(${i})">Delete</button></div>${x.history.map(reviewText).join('')}</article>`).join('')||'<small>'+(notes.length?'No matching words. Try a related term.':'No saved lessons yet. Add your first below.')+'</small>'}
-function removeNote(i){if(confirm('Delete this lesson and its reviews from this browser?')){notes.splice(i,1);save();matches()}}
+function removeNote(i){if(confirm('Delete this lesson and its reviews from this browser?')){notes.splice(i,1);save();listNotes()}}
 function review(i){
 let n=notes[i];$('info').innerHTML=`<h2>${esc(n.title)}</h2><p>${esc(n.lesson)}</p><form id=report><label>Situation reviewed<input required name=context></label><label>Outcome<select name=result><option value=helped>Helped in a new situation</option><option value=failed>Failed in a new situation</option><option value=retained>Known false, still in use</option><option value=corrected>Corrected a conclusion</option><option value=checked>Checked without transfer</option></select></label><label>What did you observe?<textarea required name=detail></textarea></label><label>Completed recovery time in minutes (optional)<input type=number min=0 step=any name=minutes></label><label><input type=checkbox style="width:auto" name=human> Manual correction was required</label><br><button class=primary>Save review</button></form>`;$('modal').showModal()
 $('report').onsubmit=e=>{e.preventDefault();let r=Object.fromEntries(new FormData(e.target));if(!r.context.trim()||!r.detail.trim())return alert('Enter the situation and observation.');if(['helped','failed'].includes(r.result)&&r.context.trim().toLowerCase()===n.source.trim().toLowerCase())return alert('Enter a different context for transfer.');n.history.unshift({...r,version:n.title,date:new Date().toLocaleDateString(),minutes:r.minutes===''?null:Number(r.minutes),human:!!r.human});save();$('modal').close();show(2)}}
 try{notes=JSON.parse(localStorage.getItem(key)||'[]')}catch{}
-fetch('results.json').then(r=>r.json()).then(data=>{rows=data;show(0)}).catch(()=>$('view').textContent='Unable to load the measurement snapshot. Reload to retry.')
+const prompts=[
+['Causality','causality cause caused because effect after led triggered improved impact','What else changed around the same time?','Causality means one thing helped bring about another. Timing alone cannot tell you why. Compare a similar case where the suspected cause was absent.'],
+['Missing evidence','missing lost late overdue delayed delay transfer shipment inventory waiting','Where was it last independently confirmed?','Separate the last observed event from what was expected next. Check the handoff between them.'],
+['A repeated pattern','always never again repeats repeated pattern every usually','When did the pattern break?','Find one exception and compare what was different. An exception may reveal a condition you overlooked.'],
+['A decision','should choose decide decision option better buy','What would change your choice?','Name the tradeoff and the one fact that would make you pick differently.'],
+['An unfamiliar term','word meaning definition means','What would be a clear example and a close counterexample?','Try using the term in your own situation. Save what made you look it up.']
+]
+const demos=['Causality','A transfer is overdue but the sender marked it complete.','Sales rose after training. Did training cause the increase?']
+let draft='',pending='',source='',questionAdded=false
+function desk(i){
+let open=notes.filter(n=>n.gap&&!n.answer).length
+$('view').innerHTML=`<div class=intro><div><div class=tag>Recall &nbsp; / &nbsp; ${notes.length} saved &nbsp; · &nbsp; ${open} open</div><h1>${i===3?'What’s still open?':'What’s on your mind?'}</h1><p>${i===3?'Add what you found and keep the original question.':'Save a word, a thought or a problem. Find it again through a related idea.'}</p></div>
+<svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none" stroke="#444ee0" stroke-width="1.6">${[0,25,50,75,100,125,150].map(a=>'<ellipse cx="110" cy="60" rx="94" ry="33" transform="rotate('+a+' 110 60) scale(1 .56) translate(0 46)"/>').join('')}</g><circle cx="110" cy="60" r="10" fill="#343ddd"/><circle cx="192" cy="51" r="7" fill="#ff9953"/></svg></div>
+${i===2?`<div class=desk><div><div class=box><label class=tag for=thought>Quick capture</label><textarea id=thought placeholder="Type or paste anything here…" oninput="changed()"></textarea>
+<div id=gapbox hidden><label for=gap>Question to revisit</label><input id=gap oninput="pending=this.value"></div>
+<details><summary>Source or context</summary><input id=src aria-label="Source or context" oninput="source=this.value" placeholder="Where did you encounter this?"></details>
+<div class=row><button class=link onclick="addGap('')">＋ Add a question</button><button class=primary onclick="capture()">Save to Recall →</button></div></div>
+<div class=line><small>Try an example</small>${['Causality','Late transfer','Sales increase'].map((t,k)=>'<button class=chip onclick="example('+k+')">'+t+'</button>').join('')}</div><p id=message role=status></p></div><aside class=hint id=suggest></aside></div>`:'<button class=primary onclick="show(2)">＋ Capture a thought</button>'}
+<div class="saved row"><h2>${i===3?'Unanswered questions':'Your notes'}</h2><input type=search id=query aria-label="Search saved notes" placeholder="Search words, situations or questions" oninput="listNotes()"></div><div id=feed></div>`
+if(i===2){$('thought').value=draft;$('src').value=source;$('gap').value=pending;$('gapbox').hidden=!questionAdded;suggest()}
+listNotes()}
+function example(i){if(draft.trim()&&!demos.includes(draft)&&!confirm('Replace this unsaved draft with an example?'))return
+draft=demos[i];source='Example';pending='';questionAdded=false;desk(2)}
+function changed(){draft=$('thought').value;$('message').textContent='';suggest()}
+function addGap(q){questionAdded=true;$('gapbox').hidden=false;if(!pending)pending=q;$('gap').value=pending;$('gap').focus()}
+function topic(s){let w=words(s);return prompts.find(p=>words(p[1]).some(t=>w.includes(t)))}
+function textOf(n){return [n.title,n.lesson,n.source,n.tags,n.gap,n.answer,...n.history.flatMap(r=>[r.context,r.detail])].join(' ')}
+function related(s){
+let keys=words(s).filter(w=>w.length>0&&!words('and was the for you are but what how that this did with from have').includes(w)),t=topic(s)
+return notes.map((n,i)=>{let body=textOf(n),bag=words(body),hits=keys.filter(k=>bag.includes(k)),same=t&&topic(body)===t
+return {n,i,why:[...hits,...(same?[t[0]+' topic']:[])].join(' · '),score:hits.length+Number(!!same)}}).filter(x=>x.score).sort((a,b)=>b.score-a.score)}
+function suggest(){
+let t=topic(draft),matches=related(draft).slice(0,3)
+let q=t?t[2]:words(draft).length===1?'What made you look this up?':'What would you need to check before acting?'
+$('suggest').innerHTML=draft.trim()?`<div class=tag>GAP · ${t?t[0]:'Suggested question'}</div><h2>${q}</h2><p>${t?t[3]:'Keep this question with your note so you can come back to it later.'}</p><button id=keep>Keep this question +</button><section><div class=tag>Related notes</div>${matches.map(x=>'<details><summary>'+esc(x.n.title)+'</summary>'+esc(x.n.lesson)+'<p>Matched '+esc(x.why)+'</p></details>').join('')||'<p>No saved matches yet.</p>'}</section><small>Suggestions use keyword rules. You decide what applies.</small>`:`<div class=tag>Try it now</div><h2>Two events happen together. Did one cause the other?</h2><p>Save “causality” and a question. Then try the sales example to see why that note comes back.</p><button onclick="example(0)">Try causality →</button>`
+if($('keep'))$('keep').onclick=()=>addGap(q)}
+function capture(){
+let s=draft.trim();if(!s){$('message').textContent='Enter a word or thought first.';return}
+notes.unshift({title:s.length>75?s.slice(0,72)+'…':s,lesson:s,source:source.trim(),tags:'',date:new Date().toLocaleDateString(),history:[],gap:pending.trim(),answer:''})
+let ok=save();draft=pending=source='';questionAdded=false;desk(2);$('message').textContent=ok?'Saved on this browser.':'Memory only. Export before closing.'}
+function listNotes(){
+let q=$('query').value.trim()
+let items=(q?related(q):notes.map((n,i)=>({n,i}))).filter(x=>page!==3||x.n.gap&&!x.n.answer)
+$('feed').innerHTML=items.map(({n,i,why})=>`<article><small>${esc(n.date)} ${n.source?' · '+esc(n.source):''}</small><h3>${esc(n.title)}</h3>${n.lesson!==n.title?'<p>'+esc(n.lesson)+'</p>':''}
+${why?'<p>Matched '+esc(why)+'</p>':''}
+${n.gap?'<div class=question><small>'+(n.answer?'Answered':'Open question')+'</small><br>'+esc(n.gap)+(n.answer?'<p>'+esc(n.answer)+'</p>':'')+'</div>':''}
+<div class=line><button onclick="editGap(${i})">${n.gap?(n.answer?'Revisit':'Answer'):'Add question'}</button><button onclick="review(${i})">Review outcome</button><button class=link onclick="removeNote(${i})">Delete</button></div>${n.history.map(reviewText).join('')}</article>`).join('')||'<p class=empty>'+(q?'No matches. Try another word.':page===3?'No open questions. Keep a suggested question when saving a thought.':'Your first saved thought will appear here.')+'</p>'}
+function editGap(i){let n=notes[i];$('info').innerHTML=`<h2>${esc(n.title)}</h2><form id=resolve><label>Question<input required id=question value="${esc(n.gap||'')}"></label><label>What did you find? Leave blank to keep open.<textarea id=answer>${esc(n.answer||'')}</textarea></label><button class=primary>Save changes</button></form>`;$('modal').showModal();$('resolve').onsubmit=e=>{e.preventDefault();n.gap=$('question').value.trim();n.answer=$('answer').value.trim();save();$('modal').close();desk(page)}}
+show(2)
+fetch('results.json').then(r=>r.json()).then(data=>{rows=data;if(page<2)show(page)}).catch(()=>{if(page<2)$('view').textContent='Test data unavailable. Recall still works.'})
