@@ -2,13 +2,13 @@ let remaining=0,handle=null, audit=null, timer=null, runs=[], delay=0, reading=f
 function sources(){
  $('view').innerHTML=`<div class=intro><div><div class=tag>T0P1 / Source audit</div><h1>What needs attention?</h1><p>Bring in a table. Find gaps, inspect changes and export a proposed cleanup.</p></div></div>
  <div class=desk><div class=box><h2>Choose a source</h2><p>Use a CSV export from a spreadsheet or Notion, or a JSON array of records. Up to 2 MB. Data stays in this tab.</p>
- <input id=file type=file accept=".csv,.json" aria-label="Import CSV or JSON" onchange="if(this.files[0])loadTable(this.files[0])">
+ <details><summary>Sales follow-up format</summary><p>Use Deal ID, Status, Next follow up and optional Amount USD. Dates use YYYY-MM-DD with optional HH:MM in local time. Use one row per deal. Replace customer names with IDs.</p><button onclick="salesExample()">Try example quotes</button></details><input id=file type=file accept=".csv,.json" aria-label="Import CSV or JSON" onchange="if(this.files[0])loadTable(this.files[0])">
  <div class=line>${window.showOpenFilePicker?'<button onclick="linkTable()">Link local file</button>':''}<button class=primary onclick="sampleTable()">Try sample data →</button></div>
  <p><small>Import replaces the current preview. Your original file is never edited.</small></p></div>
  <aside class=hint><span class=tag>Repeat checks</span><h2>${handle?'Linked · '+esc(handle.name):'Manual import'}</h2>
  ${handle?`<label>Check for changes<select onchange="const n=Number(this.value);this.value=delay;if(n)plan('watch',n);else{schedule(0);sources()}">${[0,1,15,60].map(n=>'<option value="'+n+'" '+(delay===n?'selected':'')+'>'+(n?'Every '+n+' min':'Manual')+'</option>').join('')}</select></label><button onclick="refreshFile()">Check now</button> <button onclick="unlink()">Disconnect</button><p>${remaining} scheduled reads remaining. Only while this tab stays open. Background tabs may pause.</p>`:'<p>Import an updated export with the same filename to compare runs. Local file linking requires a compatible desktop browser.</p>'}
  <small>Direct account sync and offline schedules are unavailable.</small></aside></div>
- <p role=status id=issue>${esc(issue)}</p><div id=reportArea></div>`
+ <p role=status id=issue>${esc(issue)}</p><div id=attention>${notice()}</div><div id=reportArea></div>`
  if(audit)renderAudit()
 }
 function unlink(){schedule(0);handle=null;if(page===5)sources()}
@@ -20,7 +20,7 @@ function schedule(n){clearInterval(timer);delay=n;remaining=n?12:0
  await refreshFile()
  if(timer===id&&remaining<=0){schedule(0);traceStep('Monitor','Stopped','Read limit reached');if(page===5)sources()}
  },n*60000)}
-async function refreshFile(){if(!handle||reading)return;let h=handle;try{let f=await h.getFile();if(handle===h)await loadTable(f,h)}catch{schedule(0);issue='File access lost. Link the file again.';if(page===5)sources()}}
+async function refreshFile(){if(!handle||reading)return;let h=handle;try{let f=await h.getFile();if(handle===h)await loadTable(f,h)}catch{schedule(0);issue='File access lost. Link the file again.';if(page===5)sources();else refreshNotice()}}
 async function linkTable(){try{const [h]=await window.showOpenFilePicker({multiple:false});await loadTable(await h.getFile(),h)}catch(e){if(e.name!=='AbortError')$('issue').textContent='Cannot link this file. Use the import control instead.'}}
 function sampleTable(){loadTable(new File(['Task,Owner,Status\nReview notes,Jade, Open \nCheck source,,Pending\nReview notes,Jade, Open \nApprove changes,Sam,Done'],'Sample.csv'))}
 function csvRows(s){
@@ -64,7 +64,7 @@ function inspectTable(name,raw){
  })
  return {name,cols,data,norm,gaps,dupes,changes,raw}
 }
-async function loadTable(file,h=null){
+async function loadTable(file,h=null,sample=false){
  if(reading)return;reading=true
  try{
  if(file.size>2000000)throw Error('Choose a file under 2 MB.')
@@ -74,9 +74,9 @@ async function loadTable(file,h=null){
  if(h!==handle||!h)schedule(0)
  handle=h
  if(audit?.name!==a.name||JSON.stringify(audit.cols)!==JSON.stringify(a.cols))runs=[]
- audit=a;issue='';traceStep('Audit','Read only',a.data.length+' rows inspected. No source writes.');runs.unshift({time:new Date().toLocaleString(),rows:a.data.length,gaps:a.gaps.length,duplicates:a.dupes.length,edits:a.changes.length});runs=runs.slice(0,30)
+ audit=a;sampleSalesActive=sample;issue='';traceStep('Audit','Read only',a.data.length+' rows inspected. No source writes.');runs.unshift({time:new Date().toLocaleString(),rows:a.data.length,gaps:a.gaps.length,duplicates:a.dupes.length,edits:a.changes.length});runs=runs.slice(0,30)
  }catch(e){traceStep('Audit','Failed','No file changes.');issue='Import failed. '+(e instanceof SyntaxError?'Check JSON formatting.':e.message)+(audit?' Showing the previous successful audit.':'');if(h)schedule(0)}
- finally{reading=false;if(page===5)sources()}
+ finally{reading=false;if(page===5)sources();else refreshNotice()}
 }
 function renderAudit(){
  const a=audit
