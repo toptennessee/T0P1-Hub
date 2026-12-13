@@ -31,11 +31,11 @@ function reviewText(r){return '<article><b>'+esc(r.name||r.version)+'</b><p>'+es
 function explain(i){
 let m=metrics[i];$('info').innerHTML='<h2>'+m.name+'</h2><div class=line>'+dial(m)+'<b>'+m.label+'</b></div><p>'+m.why+'</p><div class=muted>'+(m.local?'Self-reported in Recall on this browser. '+(!m.data.length?'Add a lesson and review it to start measuring.':'These judgments have no external verification.'):'Fixed test snapshot. Open a case to inspect the engine’s decision and independent checks.')+'</div>'+m.data.map(m.local?reviewText:record).join('')+(m.local?'<button class=primary onclick="modal.close();show(2)">Open Recall →</button>':'');$('modal').showModal()}
 function show(i){
-page=i;calculate();document.querySelectorAll('nav button').forEach((b,j)=>b.classList.toggle('on',[4,2,3,0,1][j]===i))
+page=i;calculate();document.querySelectorAll('nav button').forEach((b,j)=>b.classList.toggle('on',[5,4,2,3,0,1][j]===i))
 let m=metrics[8],n=rows.filter(r=>r.passed).length
 if(i===0)$('view').innerHTML='<div class=row><h1>Measurement hub</h1><span class=tag>Test snapshot + personal reviews</span></div><p>These tests check file creation. Recall finds shared words and uses your own reviews. Neither measures autonomous learning.</p><div class=hero>'+dial(m,true)+'<div><span class=tag>Test pass rate · Local file operations</span><h2>'+n+' of '+rows.length+' tests met expectations</h2><p>'+metrics[0].label+' prevented. '+metrics[1].label+' blocked.</p><button onclick="explain(8)">Inspect outcomes ↗</button></div></div><div class=row><h2>All measurements</h2><small>— means no data yet</small></div><div class=grid>'+metrics.map((x,j)=>'<button class=card onclick="explain('+j+')"><span class=arrow>↗</span>'+dial(x)+'<div><span class=tag>'+(x.local?'Recall':'Core tests')+'</span><h3>'+x.name+'</h3><small>'+x.label+'</small></div></button>').join('')+'</div><p>Lower is better for losses, unnecessary blocks and retained errors. Time is shown in measured units. No overall intelligence score is inferred.</p>'
 if(i===1)$('view').innerHTML='<h1>Evidence</h1><p>Eight isolated tests against the Python engine. Each expected result was defined before execution. This snapshot does not update when GitHub changes.</p><article>'+rows.map(record).join('')+'</article><section><h2>Personal reviews</h2>'+(reviews.map(reviewText).join('')||'<p>No reviews yet. Record an outcome in Recall.</p>')+'</section>'
-if(i===2||i===3)desk(i);if(i===4)chat()
+if(i===2||i===3)desk(i);if(i===4)chat();if(i===5)sources()
 window.scrollTo(0,0)}
 const words=s=>[...new Set(s.toLowerCase().match(/[\p{L}\p{N}]+/gu)||[])]
 function removeNote(i){if(confirm('Delete this lesson and its reviews from this browser?')){notes.splice(i,1);save();listNotes()}}
@@ -164,4 +164,4 @@ function saveTurn(i){
  notes=next;t.saved=true;chat()
  }catch{alert('Save could not be verified. Keep this tab open and copy the response.')}
 }
-show(4);detect()
+show(5);detect()
