@@ -8,10 +8,10 @@ function studio(){
  const el=$('studio')
  if(!el)return
  const sales=pipeline(audit)
- if(audit&&!sales){el.innerHTML='<article>Sales estimates paused. This file needs a deal ID, status and follow-up date. <button onclick="show(5)">Review source</button></article>';return}
+ if(audit&&!sales){delete el.dataset.scope;el.innerHTML='<article>Sales estimates paused. This file needs a deal ID, status and follow-up date. <button onclick="show(5)">Review source</button></article>';return}
  const prices=sales?sales.late.map(x=>x.cents).filter(x=>x!==null):Array(20).fill(50000)
  const total=prices.reduce((s,x)=>s+x,0)
- if(!prices.length||!Number.isSafeInteger(total)){el.innerHTML='<article>No eligible priced overdue quotes to model. Check Amount USD and follow-up dates.</article>';return}
+ if(!prices.length||!Number.isSafeInteger(total)){delete el.dataset.scope;el.innerHTML='<article>No eligible priced overdue quotes to model. Check Amount USD and follow-up dates.</article>';return}
  const id=JSON.stringify([sales?runs[0]?.time:'demo',prices]);if(el.dataset.scope===id)return;el.dataset.scope=id
  if(scopeID!==id){baseline=null;scopeID=id}
  pool=prices.length

@@ -119,17 +119,17 @@ async function enableAI(){
  busy=false;statusLine()
 }
 function chat(){
- $('view').innerHTML=`<div class=talk><div class=row><span class=tag>Ask T0P1</span><button class=link onclick="if(!busy){turns.length=0;inputText='';chat()}">Clear chat</button></div>
- ${turns.length?'':'<div class=intro><div><h1>What do you need help with?</h1><p>Ask about this device, check an import or find something you saved.</p></div></div>'}
- <div class=line><button class=chip onclick="if(!busy){inputText='What model are you using?';respond()}">Which model is running?</button><button class=chip onclick="show(5)">Check a file</button><button class=chip onclick="show(2)">Find a note</button><button class=chip onclick="show(6)">Test my model</button></div><div id=conversation>${turns.map((t,i)=>`<div class=bubble>${esc(t.ask)}</div><article><span class=tag>${t.direct?'App check · No AI':t.ai?esc(t.provider)+' · Draft':'Guided check · No AI'}</span><div class=reply>${esc(t.reply)}</div><div class=question><b>Open question</b><p>${esc(t.gap)}</p></div>
+ $('view').innerHTML=`<div class=talk><div class=row><span class=tag>Ask T0P1</span><button class=link onclick="if(!busy){turns.length=0;inputText='';clearWorkspace();chat()}">Clear chat</button></div>
+ ${turns.length?'':'<div class=intro><div><h1>What do you need help with?</h1><p>Start with a question. Add details, records or a scenario as you go.</p></div></div>'}
+ <div id=conversation>${turns.map((t,i)=>`<div class=bubble>${esc(t.ask)}</div><article><span class=tag>${t.direct?'App check · No AI':t.ai?esc(t.provider)+' · Draft':'Guided check · No AI'}</span><div class=reply>${esc(t.reply)}</div><div class=question><b>Open question</b><p>${esc(t.gap)}</p></div>
  <details><summary>What informed this? · ${t.refs.length} related notes</summary><p>Your message is the starting point. The facts have not been independently verified.</p>${t.refs.map(r=>'<div class=muted><b>'+esc(r.title)+'</b><p>'+esc(r.body)+'</p><small>Matched '+esc(r.why)+'</small></div>').join('')}<p>${t.direct?'Read from this session at the time of the request. No model was asked.':t.ai?'Generated in '+t.elapsed+' ms. Model context included '+t.count+' earlier turns.':'A keyword rule selected this question. It cannot answer general questions.'}</p></details>
  <div class=line><button onclick="saveTurn(${i})" ${t.saved?'disabled':''}>${t.saved?'Saved and checked ✓':'Save to Recall'}</button><button class=link onclick="follow(${i})">Answer the question</button></div></article>`).join('')}</div>
- <div class=box><textarea aria-label="Ask T0P1" id=ask placeholder="Write in your own words…" oninput="inputText=this.value" onkeydown="if((event.ctrlKey||event.metaKey)&&event.key==='Enter')respond()">${esc(inputText)}</textarea><div class=row><label><input type=checkbox ${useNotes?'checked':''} onchange="useNotes=this.checked"> Include related Recall notes</label><button class=primary id=send onclick="respond()"></button></div></div>
- <div class=line><small id=state></small><button id=enable class=chip onclick="plan('browser')">Review browser AI</button><button hidden id=release onclick="releaseModel()">Stop model</button></div>
+ <div class=box><textarea aria-label="Ask T0P1" id=ask placeholder="Write in your own words…" oninput="inputText=this.value;draftContext()" onkeydown="if((event.ctrlKey||event.metaKey)&&event.key==='Enter')respond()">${esc(inputText)}</textarea><div class=row><label><input type=checkbox ${useNotes?'checked':''} onchange="useNotes=this.checked;compose()"> Include related Recall notes</label><button class=primary id=send onclick="respond()"></button></div></div>
+ ${workspaceTools()}<div class=line><small id=state></small><button id=enable class=chip onclick="plan('browser')">Review browser AI</button><button hidden id=release onclick="releaseModel()">Stop model</button></div>
  ${localPanel()}
  <p><small>Chat stays in this tab. Only notes you choose to save persist here. Clear chat before changing context. No browsing or account access.</small></p>
  <details><summary>How the membrane works here</summary><p>Keep your input intact → find up to three related notes by keyword → separate suggestions from evidence → surface an unanswered question → wait for approval before saving → read back the saved note. This browser version cannot run the private Python engine.</p></details></div>`
- statusLine()
+ statusLine();compose();drawScenario()
 }
 function follow(i){if(busy)return;inputText=turns[i].gap+'\n'+inputText;$('ask').value=inputText;$('ask').focus()}
 async function respond(){
@@ -162,4 +162,4 @@ function saveTurn(i){
  notes.unshift({...note,origin:{provider:t.direct?'app':t.ai?t.provider:'rules',time:new Date().toISOString(),related:t.refs.map(r=>r.title)}})
  if(persist('Save reply')){t.saved=true;chat()}
 }
-show(7);detect().then(()=>{if(page===7)routeTask()})
+show(4);detect()

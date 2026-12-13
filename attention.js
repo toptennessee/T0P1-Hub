@@ -78,7 +78,7 @@ function salesExample(){
 }
 function refreshNotice(){
  const target=$('attention')
- if(page===7&&audit)studio()
+ if(page===4&&audit&&$('salesPanel')?.open)studio()
  remind();if(!target||!audit)return
  const expanded=target.querySelector('details')?.open
  target.innerHTML=notice()
@@ -89,7 +89,7 @@ setInterval(()=>{if(!document.hidden)refreshNotice()},60000)
 function remind(){
  const el=$('reminder')
  if(!el)return
- const current=page===5||page===7?null:pipeline(audit)
+ const current=page===4||page===5||page===7?null:pipeline(audit)
  el.hidden=!current||(!current.late.length&&!current.pattern)
  if(current)el.textContent='Recall · '+(sampleSalesActive?'Example · ':'')+current.late.length+' past due'+(current.pattern?' · Timing pattern':'')+' · Review →'
 }

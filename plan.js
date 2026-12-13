@@ -76,23 +76,9 @@ async function executePlan(p){
  else await loadLocal()
  traceStep(p.kind,engine?'Active':'Not active',engine?modelName():statusText)
 }
-function routeTask(){
- const goal=$('purpose').value
- const ready=!!engine
- const routes={
- sales:['Which quotes need attention?','Use a CSV with Deal ID, Status, Next follow up and optional Amount USD. Recall checks the file automatically. No model or customer names needed.','Import a sales file',5],
- audit:['Inspect the original first','Read a CSV or JSON file, check missing values, then verify a grouped copy. Zero model calls.','Open Sources',5],
- recall:['Use saved knowledge first','Find matches and their original context. A match alone does not confirm a claim. Zero model calls.','Open Recall',2],
- draft:[ready?'Reuse '+modelName():browserAvailability==='available'?'Try your available browser model first':'Check local options before downloading','Check facts directly where possible. Use a model only for interpretation. Saved replies remain drafts.','Open Ask',4],
- test:['Use prior evidence first',bench?'Review the last '+esc(bench.status)+' report before repeating it.':'Start with the automatic checks. A model comparison is optional.','Open Evaluate',6]}
- const [title,detail,label,index]=routes[goal]
- if($("studio"))$("studio").hidden=goal!=="sales"
- $('route').innerHTML='<h2>'+esc(title)+'</h2><p>'+detail+'</p><button onclick="show('+index+')">'+label+' →</button>'+(goal==='sales'?'<button onclick="salesExample()">Try example data</button>':'')
-}
 function progressView(){
  const past=historyList(),suite=checks()
- $("view").innerHTML=`<div id=studio></div>
- <div id=attention>${notice()}</div><div class=desk><article><label>Choose a goal<select id=purpose onchange="routeTask()"><option value=sales>Find overdue quotes and timing patterns</option><option value=audit>Check or reorganize a file</option><option value=recall>Find something I already learned</option><option value=draft>Interpret an unfamiliar situation</option><option value=test>Measure whether guidance helps</option></select></label><small>Active · ${esc(modelName())}</small></article><aside class=hint id=route></aside></div>
+ $("view").innerHTML=`<div class=intro><h1>Plan &amp; progress</h1></div><div id=attention>${notice()}</div><button onclick="show(4)">Continue in workspace →</button>
  <section><h2>What has been established?</h2>
  <article><b>1 · Local checks</b><p>${suite.filter(x=>x.pass).length} of ${suite.length} synthetic checks passed. Next, compare a real export against a manual review.</p></article>
  <article><b>2 · Model comparison</b><p>${bench?esc(bench.provider)+' · '+bench.results.length+' answers recorded. Inspect accuracy and elapsed time.':'No report on this browser yet. Start with a four-answer pilot.'}</p></article>
@@ -102,6 +88,5 @@ function progressView(){
  <article><b>5 · Before promoting lessons</b><p>Still open. Repeat on unfamiliar situations and test counterexamples. Retain failed cases.</p></article></section>
  <h2>Recent resource decisions</h2><small>Last 40 events saved locally. This is a browser history, not a tamper-proof audit.</small>
  ${past.map(x=>'<article><b>'+esc(x.task)+' · '+esc(x.result)+'</b><p>'+esc(x.detail)+'</p><small>'+esc(x.at)+'</small></article>').join('')||'<p>No resource events recorded here yet.</p>'}`
- studio()
- routeTask()
+
 }
