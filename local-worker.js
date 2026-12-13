@@ -29,7 +29,7 @@ self.onmessage=async ({data})=>{
    self.postMessage({ready:true,ms:Math.round(performance.now()-start)})
   }else{
    await llm.resetChat()
-   self.postMessage({text:await answer(data.prompt,420)})
+   self.postMessage({text:await answer(data.prompt,data.short?8:420)})
   }
  }catch{self.postMessage({error:stage})}
 }

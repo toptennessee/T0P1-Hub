@@ -30,11 +30,11 @@ function reviewText(r){return '<article><b>'+esc(r.name||r.version)+'</b><p>'+es
 function explain(i){
 let m=metrics[i];$('info').innerHTML='<h2>'+m.name+'</h2><div class=line>'+dial(m)+'<b>'+m.label+'</b></div><p>'+m.why+'</p><div class=muted>'+(m.local?'Self-reported in Recall on this browser. '+(!m.data.length?'Add a lesson and review it to start measuring.':'These judgments have no external verification.'):'Fixed test snapshot. Open a case to inspect the engine’s decision and independent checks.')+'</div>'+m.data.map(m.local?reviewText:record).join('')+(m.local?'<button class=primary onclick="modal.close();show(2)">Open Recall →</button>':'');$('modal').showModal()}
 function show(i){
-page=i;calculate();document.querySelectorAll('nav button').forEach((b,j)=>b.classList.toggle('on',[5,4,2,3,0,1,6][j]===i))
+page=i;calculate();document.querySelectorAll('nav button').forEach((b,j)=>b.classList.toggle('on',[7,5,4,2,3,0,1,6][j]===i))
 let m=metrics[8],n=rows.filter(r=>r.passed).length
 if(i===0)$('view').innerHTML='<div class=row><h1>Measurement hub</h1><span class=tag>Test snapshot + personal reviews</span></div><p>These tests check file creation. Recall finds shared words and uses your own reviews. Neither measures autonomous learning.</p><div class=hero>'+dial(m,true)+'<div><span class=tag>Test pass rate · Local file operations</span><h2>'+n+' of '+rows.length+' tests met expectations</h2><p>'+metrics[0].label+' prevented. '+metrics[1].label+' blocked.</p><button onclick="explain(8)">Inspect outcomes ↗</button></div></div><div class=row><h2>All measurements</h2><small>— means no data yet</small></div><div class=grid>'+metrics.map((x,j)=>'<button class=card onclick="explain('+j+')"><span class=arrow>↗</span>'+dial(x)+'<div><span class=tag>'+(x.local?'Recall':'Core tests')+'</span><h3>'+x.name+'</h3><small>'+x.label+'</small></div></button>').join('')+'</div><p>Lower is better for losses, unnecessary blocks and retained errors. Time is shown in measured units. No overall intelligence score is inferred.</p>'
 if(i===1)$('view').innerHTML='<h1>Evidence</h1><p>Eight isolated tests against the Python engine. Each expected result was defined before execution. This snapshot does not update when GitHub changes.</p><article>'+rows.map(record).join('')+'</article><section><h2>Personal reviews</h2>'+(reviews.map(reviewText).join('')||'<p>No reviews yet. Record an outcome in Recall.</p>')+'</section>'
-if(i===2||i===3)desk(i);if(i===4)chat();if(i===5)sources();if(i===6)lab()
+if(i===2||i===3)desk(i);if(i===4)chat();if(i===5)sources();if(i===6)lab();if(i===7)progressView()
 window.scrollTo(0,0)}
 const words=s=>[...new Set(s.toLowerCase().match(/[\p{L}\p{N}]+/gu)||[])]
 function removeNote(i){if(confirm('Delete this lesson and its reviews from this browser?')){notes.splice(i,1);if(persist('Remove note'))desk(page)}}
@@ -105,7 +105,7 @@ function statusLine(){
 async function detect(){
  try{
  const a=window.LanguageModel?await LanguageModel.availability():'unavailable'
- statusText=a==='unavailable'?'Unavailable on this device · Rules only':a==='available'?'Local model available · Currently rules only':'Rules only · Enabling AI may download several GB'
+ browserAvailability=a;statusText=a==='unavailable'?'Unavailable on this device · Rules only':a==='available'?'Local model available · Currently rules only':'Rules only · Enabling AI may download several GB'
  }catch{statusText='Unavailable in this browser · Rules only'}
  browserState=statusText;statusLine()
 }
@@ -125,7 +125,7 @@ function chat(){
  <details><summary>What informed this? · ${t.refs.length} related notes</summary><p>Your message is the starting point. The facts have not been independently verified.</p>${t.refs.map(r=>'<div class=muted><b>'+esc(r.title)+'</b><p>'+esc(r.body)+'</p><small>Matched '+esc(r.why)+'</small></div>').join('')}<p>${t.direct?'Read from this session at the time of the request. No model was asked.':t.ai?'Generated in '+t.elapsed+' ms. Model context included '+t.count+' earlier turns.':'A keyword rule selected this question. It cannot answer general questions.'}</p></details>
  <div class=line><button onclick="saveTurn(${i})" ${t.saved?'disabled':''}>${t.saved?'Saved and checked ✓':'Save to Recall'}</button><button class=link onclick="follow(${i})">Answer the question</button></div></article>`).join('')}</div>
  <div class=box><textarea aria-label="Ask T0P1" id=ask placeholder="Write in your own words…" oninput="inputText=this.value" onkeydown="if((event.ctrlKey||event.metaKey)&&event.key==='Enter')respond()">${esc(inputText)}</textarea><div class=row><label><input type=checkbox ${useNotes?'checked':''} onchange="useNotes=this.checked"> Include related Recall notes</label><button class=primary id=send onclick="respond()"></button></div></div>
- <div class=line><small id=state></small><button id=enable class=chip onclick="enableAI()">Enable browser AI</button><button hidden id=release onclick="releaseModel()">Stop model</button></div>
+ <div class=line><small id=state></small><button id=enable class=chip onclick="plan('browser')">Review browser AI</button><button hidden id=release onclick="releaseModel()">Stop model</button></div>
  ${localPanel()}
  <p><small>Chat stays in this tab. Only notes you choose to save persist here. Clear chat before changing context. No browsing or account access.</small></p>
  <details><summary>How the membrane works here</summary><p>Keep your input intact → find up to three related notes by keyword → separate suggestions from evidence → surface an unanswered question → wait for approval before saving → read back the saved note. This browser version cannot run the private Python engine.</p></details></div>`
@@ -162,4 +162,4 @@ function saveTurn(i){
  notes.unshift({...note,origin:{provider:t.direct?'app':t.ai?t.provider:'rules',time:new Date().toISOString(),related:t.refs.map(r=>r.title)}})
  if(persist('Save reply')){t.saved=true;chat()}
 }
-show(4);detect()
+show(7);detect().then(()=>{if(page===7)routeTask()})

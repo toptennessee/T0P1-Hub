@@ -45,7 +45,7 @@ async function loadLocal(){
  if(busy||engine||worker||gpuStatus!=='Adapter detected')return
  busy=true;modelMessage='Loading WebLLM…';statusText='Preparing Qwen…'
  try{
-  worker=new Worker('./local-worker.js?v=6',{type:'module'})
+  worker=new Worker('./local-worker.js?v=8',{type:'module'})
   statusLine()
   worker.onerror=()=>releaseModel('Worker failed. Check browser support and reload.')
   worker.onmessage=({data})=>{
@@ -57,7 +57,7 @@ async function loadLocal(){
   }
   const check=await requestLocal({start:true})
   if(!check.ready)throw Error()
-  engine={local:true,clone:async()=>({destroy(){},prompt:async prompt=>(await requestLocal({prompt})).text})}
+  engine={local:true,clone:async()=>({destroy(){},prompt:async (prompt,opts)=>(await requestLocal({prompt,short:opts?.short===true})).text})}
   modelMessage='Test response generated in '+check.ms+' ms. Speed varies by prompt.'
   statusText=localName+' · Running on this device'
   recordCheck('Qwen','Generated text',modelMessage)
@@ -67,8 +67,8 @@ async function loadLocal(){
 function localPanel(){
  return `<details id=localOptions><summary>Run a downloadable model</summary>
  <p><b>Qwen2.5 1.5B Instruct</b> · An existing open-weight model. Runs in this tab via WebLLM. Check compatibility before downloading.</p>
- <p>About 869 MB of weights plus runtime files. Allow at least 2 GB of free storage and additional GPU memory. Downloads use jsDelivr, GitHub and Hugging Face. These hosts receive download requests. Prompts are processed locally.</p>
+ <p>About 869 MB of weights plus runtime files. Check storage and graphics limits before starting. Downloads use jsDelivr, GitHub and Hugging Face. These hosts receive download requests. Prompts are processed locally.</p>
  <p>Stop any active model to switch. A cached copy may be reused next time.</p>
- <div class=line><button id=checkGPU onclick="checkGraphics()">Check graphics</button><button hidden id=loadModel class=primary onclick="loadLocal()">Download &amp; run Qwen</button></div>
+ <div class=line><button id=checkGPU onclick="checkGraphics()">Check graphics</button><button hidden id=loadModel class=primary onclick="plan('qwen')">Review Qwen plan</button></div>
  <p id=qstatus role=status></p></details>`
 }

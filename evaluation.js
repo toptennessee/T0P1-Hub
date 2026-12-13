@@ -72,28 +72,52 @@ function checks(){
   const wrong=later.filter(row=>row[j]!==row[3]).length
   return [wrong===4&&learnField([...train,...later])===null,'On four changed cases the old rule missed '+wrong+'/4. Adding the new labels leaves no consistent rule. The learner abstains instead of promoting a replacement.']
  })
+ test('Count one reported origin across five copies',()=>{
+ const r=reconcile([['R'],['R'],['R'],['R'],['R']],0)
+ return [r.matches===1,'Five rows with the same origin ID give one known source. Independence still needs evidence.']})
+ test('Exclude reopened and repeated work',()=>{
+ const r=reconcile([['X','Reopened'],['Y','Done'],['Y','Done'],['Z','Done']],0,1,'Done')
+ return [r.matches===2,'Four rows. One reopened, one extra copy. Two distinct jobs are currently done.']})
+ test('Preserve unresolved counts',()=>{
+ const r=reconcile([['X','Done'],['X','Open'],['','Done']],0,1,'Done')
+ return [r.matches===0&&r.missing===1&&r.uncertain===1,'An unknown ID and a conflicting status must stay unresolved.']})
  return out
 }
 let running=false,stopRequested=false,bench=null
 const benchKey='t0p1.synthetic.v1'
 try{const stored=JSON.parse(localStorage.getItem(benchKey));if(stored&&Array.isArray(stored.results))bench=stored}catch{}
 function retain(){try{localStorage.setItem(benchKey,JSON.stringify(bench))}catch{bench.temporary=true}}
-async function compareModel(){
+const archiveKey='t0p1.previous.v1'
+function archives(){try{const a=JSON.parse(localStorage.getItem(archiveKey)||'[]');return Array.isArray(a)?a:[]}catch{return []}}
+function archiveBench(){
+ if(!bench)return true
+ try{
+ const all=archives()
+ all.push(bench)
+ const data=JSON.stringify(all)
+ localStorage.setItem(archiveKey,data)
+ return localStorage.getItem(archiveKey)===data
+ }catch{return false}
+}
+async function compareModel(extend=false){
  if(busy||running||!engine)return
+ if(extend&&admission('expand',null))return
+ if(!extend&&!archiveBench()){traceStep('Pilot','Held','Report archive unavailable');return alert('Previous report could not be archived. Export it and check storage.')}
  const active=engine
  running=true;busy=true;stopRequested=false
- bench={provider:modelName(),started:new Date().toISOString(),status:'Running',results:[],checks:checks(),guidance}
+ if(extend)bench.status='Running';else bench={protocol:'targeted-v2',provider:modelName(),started:new Date().toISOString(),status:'Running',results:[],checks:checks(),guidance}
  retain();lab()
  try{
  for(const [i,[area,question,a,b,expected,why]] of trials.entries()){
-  for(const guided of (i%2?[true,false]:[false,true])){
+  if(extend===[2,6].includes(i))continue
+  for(const guided of ([1,3,5,6].includes(i)?[true,false]:[false,true])){
    if(stopRequested||engine!==active)return
    const prompt=(guided?guidance+'\n':'')+question+'\nA: '+a+'\nB: '+b+'\nReturn only the correct letter A or B.'
    const start=performance.now()
    let raw='',error='',session
    try{
     session=await active.clone()
-    raw=await session.prompt(prompt)
+    raw=await (active.local?session.prompt(prompt,{short:true}):session.prompt(prompt))
    }catch{error='Generation failed'}
    finally{session?.destroy()}
    const ms=Math.round(performance.now()-start)
@@ -103,9 +127,11 @@ async function compareModel(){
    if(error)return
   }
  }
- bench.status='Complete'
+ bench.status=extend?'Complete':'Pilot complete'
+ if(!extend){pilotEngine=active;pilotRecord=bench}
  }finally{
   if(bench.status==='Running')bench.status=stopRequested?'Stopped':'Interrupted'
+  traceStep(extend?'Expansion':'Pilot',bench.status,bench.results.length+' answers · '+bench.results.filter(r=>r.valid).length+' valid formats')
   retain();busy=false;running=false
   if(page===6)lab()
   if(page===4)statusLine()
@@ -115,10 +141,10 @@ function scoreText(set){
  return set.length?set.filter(x=>x.pass).length+'/'+set.length+' correct · '+Math.round(avg(set.map(x=>x.ms)))+' ms average':'No results'
 }
 function comparisonSummary(plain,guided){
- if(plain.length!==trials.length)return 'Waiting for eight complete pairs.'
+ if(plain.length!==trials.length||guided.length!==trials.length)return 'Waiting for eight complete pairs.'
  const score=arr=>arr.filter(x=>x.pass).length
  const delta=score(guided)-score(plain)
- const elapsed=Math.round(avg(guided.map(x=>x.ms))-avg(plain.map(x=>x.ms)))
+ const elapsed=Number((avg(guided.map(x=>x.ms))-avg(plain.map(x=>x.ms))).toFixed(1))
  const fixed=guided.filter(g=>g.pass&&!plain.find(p=>p.i===g.i).pass).length
  return 'In this run guidance fixed '+fixed+' answers and lost '+(fixed-delta)+'. '+(elapsed===0?'Mean times tied.':'Guided replies averaged '+Math.abs(elapsed)+' ms '+(elapsed>0?'slower.':'faster.'))
 }
@@ -128,8 +154,10 @@ function lab(){
  const plain=paired.filter(r=>!r.guided),guided=paired.filter(r=>r.guided)
  $('view').innerHTML=`<div class=intro><div><div class=tag>T0P1 / Evaluation</div><h1>Does it help?</h1><p>Test the software and the model separately. Only invented examples are used.</p></div></div>
  <div class=desk><article><h2>Model comparison</h2><p>${esc(modelName())} · Eight questions, two passes each. Each pair uses the same model. One adds the membrane guidance.</p>
- <div class=line>${running?'<button onclick="stopRequested=true;this.textContent=\'Stopping after this answer…\'">Stop after this answer</button>':engine?'<button class=primary onclick="compareModel()" '+(busy?'disabled':'')+'>Run 16 answers</button>':'<button class=primary onclick="show(4);$(\'localOptions\').open=true">Choose a model in Ask →</button>'}</div>
- <p><small>Keep this tab open. Each run replaces the last local test report. Export it first to keep both.</small></p>
+ <div class=line>${running?'<button onclick="stopRequested=true;this.textContent=\'Stopping after this answer…\'">Stop after this answer</button>':engine?'<button class=primary onclick="plan(&quot;pilot&quot;)" '+(busy?'disabled':'')+'>Plan 4 answers</button>':'<button class=primary onclick="show(4);$(\'localOptions\').open=true">Choose a model in Ask →</button>'}</div>
+ ${!busy&&bench?.status==='Pilot complete'?admission('expand',null)?'<p>'+esc(admission('expand',null))+'</p>':'<button onclick="plan(&quot;expand&quot;)">Review 12 more answers</button>':''}
+ <p><small>The pilot targets copies and reopened jobs. Keep this tab open to continue with the same model. Previous runs are archived in browser storage.</small></p>
+ ${archives().length?'<button onclick="downloadJSON(archives(),&quot;prior-reports.json&quot;)">Export previous reports</button>':''}
  ${bench?`<section aria-live=polite><b>${esc(bench.provider)} · ${esc(!running&&bench.status==='Running'?'Interrupted':bench.status)} · ${result.length}/16</b><p>${esc(bench.started)}</p><progress max=16 value="${result.length}"></progress>
  <p>Model alone · ${scoreText(plain)}</p><p>With guidance · ${scoreText(guided)}</p><p><b>${comparisonSummary(plain,guided)}</b></p><small>Completed pairs only. ${result.filter(x=>!x.valid&&!x.error).length} invalid replies count as misses. ${result.filter(x=>x.error).length} generation errors.</small>
  <div class=line><button onclick="downloadJSON(bench,'T0P1-evaluation.json')">Export test report</button></div>${bench.temporary?'Saved in memory only.':''}</section>`:''}</article>
