@@ -95,7 +95,7 @@ const turns=[]
 let engine=null, statusText='Checking for on-device AI…', busy=false, inputText='',useNotes=true
 function statusLine(){
  if(page!==4)return
- $('state').textContent=statusText
+ updateLocal();$('state').textContent=statusText
  $('enable').hidden=!!engine||!window.LanguageModel||statusText.startsWith('Unavailable')
  $('enable').disabled=busy
  $('send').disabled=busy
@@ -107,9 +107,10 @@ async function detect(){
  const a=window.LanguageModel?await LanguageModel.availability():'unavailable'
  statusText=a==='unavailable'?'Unavailable on this device · Rules only':a==='available'?'Local model available · Currently rules only':'Rules only · Enabling AI may download several GB'
  }catch{statusText='Unavailable in this browser · Rules only'}
- statusLine()
+ browserState=statusText;statusLine()
 }
 async function enableAI(){
+ if(busy||engine)return
  busy=true;statusText='Loading local model…';statusLine()
  try{
  engine=await LanguageModel.create({monitor(m){m.addEventListener('downloadprogress',e=>{statusText='Loading model · '+Math.round(e.loaded*100)+'%';statusLine()})}})
@@ -120,11 +121,12 @@ async function enableAI(){
 function chat(){
  $('view').innerHTML=`<div class=talk><div class=row><span class=tag>Ask T0P1</span><button class=link onclick="if(!busy){turns.length=0;inputText='';chat()}">Clear chat</button></div>
  ${turns.length?'':'<div class=intro><div><h1>What do you need help with?</h1><p>Ask about this device, check an import or find something you saved.</p></div></div>'}
- <div class=line><button class=chip onclick="inputText='What model are you using?';respond()">Which model is running?</button><button class=chip onclick="show(5)">Check a file</button><button class=chip onclick="show(2)">Find a note</button></div><div id=conversation>${turns.map((t,i)=>`<div class=bubble>${esc(t.ask)}</div><article><span class=tag>${t.direct?'App check · No AI':t.ai?'Local AI · Draft':'Guided check · No AI'}</span><div class=reply>${esc(t.reply)}</div><div class=question><b>Open question</b><p>${esc(t.gap)}</p></div>
- <details><summary>What informed this? · ${t.refs.length} related notes</summary><p>Your message is the starting point. The facts have not been independently verified.</p>${t.refs.map(r=>'<div class=muted><b>'+esc(r.title)+'</b><p>'+esc(r.body)+'</p><small>Matched '+esc(r.why)+'</small></div>').join('')}<p>${t.direct?'Read from this session at the time of the request. No model was asked.':t.ai?'Model context included '+t.count+' earlier turns.':'A keyword rule selected this question. It cannot answer general questions.'}</p></details>
+ <div class=line><button class=chip onclick="if(!busy){inputText='What model are you using?';respond()}">Which model is running?</button><button class=chip onclick="show(5)">Check a file</button><button class=chip onclick="show(2)">Find a note</button></div><div id=conversation>${turns.map((t,i)=>`<div class=bubble>${esc(t.ask)}</div><article><span class=tag>${t.direct?'App check · No AI':t.ai?esc(t.provider)+' · Draft':'Guided check · No AI'}</span><div class=reply>${esc(t.reply)}</div><div class=question><b>Open question</b><p>${esc(t.gap)}</p></div>
+ <details><summary>What informed this? · ${t.refs.length} related notes</summary><p>Your message is the starting point. The facts have not been independently verified.</p>${t.refs.map(r=>'<div class=muted><b>'+esc(r.title)+'</b><p>'+esc(r.body)+'</p><small>Matched '+esc(r.why)+'</small></div>').join('')}<p>${t.direct?'Read from this session at the time of the request. No model was asked.':t.ai?'Generated in '+t.elapsed+' ms. Model context included '+t.count+' earlier turns.':'A keyword rule selected this question. It cannot answer general questions.'}</p></details>
  <div class=line><button onclick="saveTurn(${i})" ${t.saved?'disabled':''}>${t.saved?'Saved and checked ✓':'Save to Recall'}</button><button class=link onclick="follow(${i})">Answer the question</button></div></article>`).join('')}</div>
  <div class=box><textarea aria-label="Ask T0P1" id=ask placeholder="Write in your own words…" oninput="inputText=this.value" onkeydown="if((event.ctrlKey||event.metaKey)&&event.key==='Enter')respond()">${esc(inputText)}</textarea><div class=row><label><input type=checkbox ${useNotes?'checked':''} onchange="useNotes=this.checked"> Include related Recall notes</label><button class=primary id=send onclick="respond()"></button></div></div>
- <div class=line><small id=state></small><button id=enable class=chip onclick="enableAI()">Enable local AI</button></div>
+ <div class=line><small id=state></small><button id=enable class=chip onclick="enableAI()">Enable browser AI</button><button hidden id=release onclick="releaseModel()">Stop model</button></div>
+ ${localPanel()}
  <p><small>Chat stays in this tab. Only notes you choose to save persist here. Clear chat before changing context. No browsing or account access.</small></p>
  <details><summary>How the membrane works here</summary><p>Keep your input intact → find up to three related notes by keyword → separate suggestions from evidence → surface an unanswered question → wait for approval before saving → read back the saved note. This browser version cannot run the private Python engine.</p></details></div>`
  statusLine()
@@ -137,7 +139,7 @@ async function respond(){
  let reply=t?t[3]:refs.length?'A saved note shares terms with your message. Check its original context before reusing it.':'I can flag a missing piece here. A model is needed for a conversational answer.'
  let ai=false,history=(useNotes?turns:[]).slice(-3).map(x=>[x.ask.slice(0,500),x.reply.slice(0,500)])
  busy=true;statusLine()
- const direct=directAnswer(ask)
+ const started=performance.now(),provider=modelName(),direct=directAnswer(ask)
  if(direct){[reply,gap]=direct;refs=[];history=[]}
  else if(engine){
  try{
@@ -151,13 +153,13 @@ async function respond(){
  }catch{reply='The local model could not answer. Try a shorter message. '+reply}
  }
  recordCheck('Ask',direct?'Direct check':ai?'Model draft':'Rules only',direct?'Used app state without a model.':'Related notes are context, not independent proof.')
- turns.push({direct:!!direct,ask,refs,reply,gap,ai,count:history.length});busy=false;inputText=''
+ turns.push({provider,elapsed:Math.round(performance.now()-started),direct:!!direct,ask,refs,reply,gap,ai,count:history.length});busy=false;inputText=''
  if(page===4){chat();$('conversation').lastElementChild.scrollIntoView({block:'start'})}
 }
 function saveTurn(i){
  let t=turns[i];if(t.saved)return
  const note={title:t.ask.slice(0,75),lesson:t.ask+'\n\n'+(t.direct?'App observation':t.ai?'AI draft':'Rule suggestion')+' · Unverified\n'+t.reply,source:'Ask T0P1',date:new Date().toLocaleDateString(),gap:t.gap,answer:'',history:[],tags:''}
- notes.unshift({...note,origin:{time:new Date().toISOString(),related:t.refs.map(r=>r.title)}})
+ notes.unshift({...note,origin:{provider:t.direct?'app':t.ai?t.provider:'rules',time:new Date().toISOString(),related:t.refs.map(r=>r.title)}})
  if(persist('Save reply')){t.saved=true;chat()}
 }
 show(4);detect()

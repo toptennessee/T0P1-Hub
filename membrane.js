@@ -23,7 +23,7 @@ function persist(action){
 }
 function diagnostics(){
  $('info').innerHTML=`<h2>This device</h2><p>${esc(statusText)}</p>
- <div class=muted><b>Browser reports</b><p>Logical processors available · ${navigator.hardwareConcurrency||'Unknown'}<br>Approximate memory · ${navigator.deviceMemory?navigator.deviceMemory+' GiB (rounded and capped)':'Unknown'}<br>WebGPU interface · ${navigator.gpu?'Present, adapter untested':'Unavailable'}<br>Local file linking · ${window.showOpenFilePicker?'Available with permission':'Use manual import'}</p></div>
+ <div class=muted><b>Browser reports</b><p>Logical processors available · ${navigator.hardwareConcurrency||'Unknown'}<br>Approximate memory · ${navigator.deviceMemory?navigator.deviceMemory+' GiB (rounded and capped)':'Unknown'}<br>WebGPU interface · ${navigator.gpu?'Present · '+esc(gpuStatus):'Unavailable'}<br>Local file linking · ${window.showOpenFilePicker?'Available with permission':'Use manual import'}</p></div>
  <p>These hints cannot identify your exact hardware or guarantee that a model will fit. Nothing here is sent to a server.</p>
  <h3>Recent checks in this tab</h3>${receipts.map(x=>'<p><b>'+esc(x.action)+' · '+esc(x.result)+'</b><br>'+esc(x.detail)+' · '+esc(x.time)+'</p>').join('')||'<p>No checks recorded yet.</p>'}`
  $('modal').showModal()
@@ -33,7 +33,7 @@ function directAnswer(s){
  if(/(edit|modify|change|write|deploy|update|rewrite|push).{0,40}(code|github|website|site|page|repo)|access.{0,20}(github|repo|account)/.test(q))
  return ['This page has no GitHub write connection. It can help draft a suggestion, but it cannot edit its own code, deploy changes or access your accounts. ChatGPT’s GitHub connection is separate.','What change do you want to describe?']
  if(/deepmind|openai|gemini|what (are you|model)|who created you|which model|are you local|are you a local|are you (an )?ai|who (are you|made you)|local (ai|model)|running locally|your (model|identity)|what can you do|hardware|this device/.test(q))
- return ['You are using T0P1 Hub. '+(engine?'A browser language model session is active.':'No model session is active here. '+statusText+'.')+' The site uses the browser’s LanguageModel interface. Chrome can provide Gemini Nano. The exact model version and license are not reported here. This answer came from the app’s configuration. Use Check this device for hardware hints.','What task do you want to run on this device?']
+ return [engine?.local?'T0P1 is running '+localName+' locally through WebLLM. T0P1 handles retrieval and checks. This answer used the active session state.':'You are using T0P1 Hub. '+(engine?'A browser language model session is active.':'No model session is active here. '+statusText+'.')+' The site uses the browser’s LanguageModel interface. Chrome can provide Gemini Nano. The exact model version and license are not reported here. This answer came from the app’s configuration. Use Check this device for hardware hints.','What task do you want to run on this device?']
  if(/(audit|my table|these rows|my file|imported file|this table|this file|my data)/.test(q)){
  if(!audit)return ['There is no active table in this tab. Choose Check a file and import a CSV or JSON export.','Which table would you like to check?']
  let a=audit
