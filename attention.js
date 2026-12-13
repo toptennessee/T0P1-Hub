@@ -78,6 +78,7 @@ function salesExample(){
 }
 function refreshNotice(){
  const target=$('attention')
+ if(page===7&&audit)studio()
  remind();if(!target||!audit)return
  const expanded=target.querySelector('details')?.open
  target.innerHTML=notice()

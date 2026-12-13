@@ -86,11 +86,12 @@ function routeTask(){
  draft:[ready?'Reuse '+modelName():browserAvailability==='available'?'Try your available browser model first':'Check local options before downloading','Check facts directly where possible. Use a model only for interpretation. Saved replies remain drafts.','Open Ask',4],
  test:['Use prior evidence first',bench?'Review the last '+esc(bench.status)+' report before repeating it.':'Start with the automatic checks. A model comparison is optional.','Open Evaluate',6]}
  const [title,detail,label,index]=routes[goal]
+ if($("studio"))$("studio").hidden=goal!=="sales"
  $('route').innerHTML='<h2>'+esc(title)+'</h2><p>'+detail+'</p><button onclick="show('+index+')">'+label+' →</button>'+(goal==='sales'?'<button onclick="salesExample()">Try example data</button>':'')
 }
 function progressView(){
  const past=historyList(),suite=checks()
- $('view').innerHTML=`<div class=intro><div><div class=tag>Plan & progress</div><h1>What do you need to do?</h1><p>Start with the least work that can answer the question.</p></div></div>
+ $("view").innerHTML=`<div id=studio></div>
  <div id=attention>${notice()}</div><div class=desk><article><label>Choose a goal<select id=purpose onchange="routeTask()"><option value=sales>Find overdue quotes and timing patterns</option><option value=audit>Check or reorganize a file</option><option value=recall>Find something I already learned</option><option value=draft>Interpret an unfamiliar situation</option><option value=test>Measure whether guidance helps</option></select></label><small>Active · ${esc(modelName())}</small></article><aside class=hint id=route></aside></div>
  <section><h2>What has been established?</h2>
  <article><b>1 · Local checks</b><p>${suite.filter(x=>x.pass).length} of ${suite.length} synthetic checks passed. Next, compare a real export against a manual review.</p></article>
@@ -101,5 +102,6 @@ function progressView(){
  <article><b>5 · Before promoting lessons</b><p>Still open. Repeat on unfamiliar situations and test counterexamples. Retain failed cases.</p></article></section>
  <h2>Recent resource decisions</h2><small>Last 40 events saved locally. This is a browser history, not a tamper-proof audit.</small>
  ${past.map(x=>'<article><b>'+esc(x.task)+' · '+esc(x.result)+'</b><p>'+esc(x.detail)+'</p><small>'+esc(x.at)+'</small></article>').join('')||'<p>No resource events recorded here yet.</p>'}`
+ studio()
  routeTask()
 }
