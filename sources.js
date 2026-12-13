@@ -66,8 +66,8 @@ async function loadTable(file,h=null){
  if(h!==handle||!h)schedule(0)
  handle=h
  if(audit?.name!==a.name||JSON.stringify(audit.cols)!==JSON.stringify(a.cols))runs=[]
- audit=a;issue='';runs.unshift({time:new Date().toLocaleString(),rows:a.data.length,gaps:a.gaps.length,duplicates:a.dupes.length,edits:a.changes.length});runs=runs.slice(0,30)
- }catch(e){issue='Import failed. '+(e instanceof SyntaxError?'Check JSON formatting.':e.message)+(audit?' Showing the previous successful audit.':'');if(h)schedule(0)}
+ audit=a;issue='';recordCheck('Audit','Read only',a.data.length+' rows inspected. No source writes.');runs.unshift({time:new Date().toLocaleString(),rows:a.data.length,gaps:a.gaps.length,duplicates:a.dupes.length,edits:a.changes.length});runs=runs.slice(0,30)
+ }catch(e){recordCheck('Audit','Failed','No file changes.');issue='Import failed. '+(e instanceof SyntaxError?'Check JSON formatting.':e.message)+(audit?' Showing the previous successful audit.':'');if(h)schedule(0)}
  finally{reading=false;if(page===5)sources()}
 }
 function renderAudit(){

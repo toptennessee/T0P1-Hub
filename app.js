@@ -2,7 +2,6 @@ let rows=[],notes=[],page=0,metrics=[],reviews=[],key='t0p1.recall.v1'
 const $=id=>document.getElementById(id)
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const avg=a=>a.reduce((x,y)=>x+y,0)/a.length
-function save(){try{localStorage.setItem(key,JSON.stringify(notes));return true}catch{alert('Storage unavailable. Export your records before closing.')}}
 function download(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({tests:rows,recall:notes},null,2)],{type:'application/json'}));a.download='T0P1-records.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function dial(m,big=false){
 let v=m.value??'—',p=m.pct,ink=big?'#93e9c0':p==null?'#97aaa6':m.bad&&p>0||!m.bad&&p<100?'#c57624':'#12826a'
@@ -38,11 +37,11 @@ if(i===1)$('view').innerHTML='<h1>Evidence</h1><p>Eight isolated tests against t
 if(i===2||i===3)desk(i);if(i===4)chat();if(i===5)sources()
 window.scrollTo(0,0)}
 const words=s=>[...new Set(s.toLowerCase().match(/[\p{L}\p{N}]+/gu)||[])]
-function removeNote(i){if(confirm('Delete this lesson and its reviews from this browser?')){notes.splice(i,1);save();listNotes()}}
+function removeNote(i){if(confirm('Delete this lesson and its reviews from this browser?')){notes.splice(i,1);if(persist('Remove note'))desk(page)}}
 function review(i){
 let n=notes[i];$('info').innerHTML=`<h2>${esc(n.title)}</h2><p>${esc(n.lesson)}</p><form id=report><label>Situation reviewed<input required name=context></label><label>Outcome<select name=result><option value=helped>Helped in a new situation</option><option value=failed>Failed in a new situation</option><option value=retained>Known false, still in use</option><option value=corrected>Corrected a conclusion</option><option value=checked>Checked without transfer</option></select></label><label>What did you observe?<textarea required name=detail></textarea></label><label>Completed recovery time in minutes (optional)<input type=number min=0 step=any name=minutes></label><label><input type=checkbox style="width:auto" name=human> Manual correction was required</label><br><button class=primary>Save review</button></form>`;$('modal').showModal()
-$('report').onsubmit=e=>{e.preventDefault();let r=Object.fromEntries(new FormData(e.target));if(!r.context.trim()||!r.detail.trim())return alert('Enter the situation and observation.');if(['helped','failed'].includes(r.result)&&r.context.trim().toLowerCase()===n.source.trim().toLowerCase())return alert('Enter a different context for transfer.');n.history.unshift({...r,version:n.title,date:new Date().toLocaleDateString(),minutes:r.minutes===''?null:Number(r.minutes),human:!!r.human});save();$('modal').close();show(2)}}
-try{notes=JSON.parse(localStorage.getItem(key)||'[]')}catch{}
+$('report').onsubmit=e=>{e.preventDefault();let r=Object.fromEntries(new FormData(e.target));if(!r.context.trim()||!r.detail.trim())return alert('Enter the situation and observation.');if(['helped','failed'].includes(r.result)&&r.context.trim().toLowerCase()===n.source.trim().toLowerCase())return alert('Enter a different context for transfer.');n.history.unshift({...r,version:n.title,date:new Date().toLocaleDateString(),minutes:r.minutes===''?null:Number(r.minutes),human:!!r.human });if(!persist('Record review'))return;$('modal').close();show(2)}}
+try{const raw=localStorage.getItem(key)??'[]';const stored=JSON.parse(raw);if(Array.isArray(stored)){notes=stored;snapshot=raw}}catch{}
 const prompts=[
 ['Causality','causality cause caused because effect after led triggered improved impact','What else changed around the same time?','Causality means one thing helped bring about another. Timing alone cannot tell you why. Compare a similar case where the suspected cause was absent.'],
 ['Missing evidence','missing lost late overdue delayed delay transfer shipment inventory waiting','Where was it last independently confirmed?','Separate the last observed event from what was expected next. Check the handoff between them.'],
@@ -82,7 +81,7 @@ if($('keep'))$('keep').onclick=()=>addGap(q)}
 function capture(){
 let s=draft.trim();if(!s){$('message').textContent='Enter a word or thought first.';return}
 notes.unshift({title:s.length>75?s.slice(0,72)+'…':s,lesson:s,source:source.trim(),tags:'',date:new Date().toLocaleDateString(),history:[],gap:pending.trim(),answer:''})
-let ok=save();draft=pending=source='';questionAdded=false;desk(2);$('message').textContent=ok?'Saved on this browser.':'Memory only. Export before closing.'}
+let ok=persist('Save note');if(!ok)return;draft=pending=source='';questionAdded=false;desk(2);$('message').textContent=ok?'Saved on this browser.':'Memory only. Export before closing.'}
 function listNotes(){
 let q=$('query').value.trim()
 let items=(q?related(q):notes.map((n,i)=>({n,i}))).filter(x=>page!==3||x.n.gap&&!x.n.answer)
@@ -90,7 +89,7 @@ $('feed').innerHTML=items.map(({n,i,why})=>`<article><small>${esc(n.date)} ${n.s
 ${why?'<p>Matched '+esc(why)+'</p>':''}
 ${n.gap?'<div class=question><small>'+(n.answer?'Answered':'Open question')+'</small><br>'+esc(n.gap)+(n.answer?'<p>'+esc(n.answer)+'</p>':'')+'</div>':''}
 <div class=line><button onclick="editGap(${i})">${n.gap?(n.answer?'Revisit':'Answer'):'Add question'}</button><button onclick="review(${i})">Review outcome</button><button class=link onclick="removeNote(${i})">Delete</button></div>${n.history.map(reviewText).join('')}</article>`).join('')||'<p class=empty>'+(q?'No matches. Try another word.':page===3?'No open questions. Keep a suggested question when saving a thought.':'Your first saved thought will appear here.')+'</p>'}
-function editGap(i){let n=notes[i];$('info').innerHTML=`<h2>${esc(n.title)}</h2><form id=resolve><label>Question<input required id=question value="${esc(n.gap||'')}"></label><label>What did you find? Leave blank to keep open.<textarea id=answer>${esc(n.answer||'')}</textarea></label><button class=primary>Save changes</button></form>`;$('modal').showModal();$('resolve').onsubmit=e=>{e.preventDefault();n.gap=$('question').value.trim();n.answer=$('answer').value.trim();save();$('modal').close();desk(page)}}
+function editGap(i){let n=notes[i];$('info').innerHTML=`<h2>${esc(n.title)}</h2><form id=resolve><label>Question<input required id=question value="${esc(n.gap||'')}"></label><label>What did you find? Leave blank to keep open.<textarea id=answer>${esc(n.answer||'')}</textarea></label><button class=primary>Save changes</button></form>`;$('modal').showModal();$('resolve').onsubmit=e=>{e.preventDefault();n.revisions=[...(n.revisions||[]),{gap:n.gap,answer:n.answer,time:new Date().toISOString()}];n.gap=$('question').value.trim();n.answer=$('answer').value.trim();if(!persist('Update question'))return;$('modal').close();desk(page)}}
 fetch('results.json').then(r=>r.json()).then(data=>{rows=data;if(page<2)show(page)}).catch(()=>{if(page<2)$('view').textContent='Test data unavailable. Recall still works.'})
 const turns=[]
 let engine=null, statusText='Checking for on-device AI…', busy=false, inputText='',useNotes=true
@@ -100,7 +99,7 @@ function statusLine(){
  $('enable').hidden=!!engine||!window.LanguageModel||statusText.startsWith('Unavailable')
  $('enable').disabled=busy
  $('send').disabled=busy
- $('send').textContent=busy?'Working…':engine?'Ask T0P1 ↑':'Check for gaps ↑'
+ $('send').textContent=busy?'Working…':engine?'Ask T0P1 ↑':'Ask T0P1 ↑'
  $('ask').disabled=busy
 }
 async function detect(){
@@ -120,9 +119,9 @@ async function enableAI(){
 }
 function chat(){
  $('view').innerHTML=`<div class=talk><div class=row><span class=tag>Ask T0P1</span><button class=link onclick="if(!busy){turns.length=0;inputText='';chat()}">Clear chat</button></div>
- ${turns.length?'':'<div class=intro><div><h1>What are you trying to figure out?</h1><p>Start with a question or a half-formed thought. Check what you know, what’s missing and what to do next.</p></div></div>'}
- <div id=conversation>${turns.map((t,i)=>`<div class=bubble>${esc(t.ask)}</div><article><span class=tag>${t.ai?'Local AI · Draft':'Guided check · No AI'}</span><div class=reply>${esc(t.reply)}</div><div class=question><b>Open question</b><p>${esc(t.gap)}</p></div>
- <details><summary>What informed this? · ${t.refs.length} related notes</summary><p>Your message is the starting point. The facts have not been independently verified.</p>${t.refs.map(r=>'<div class=muted><b>'+esc(r.title)+'</b><p>'+esc(r.body)+'</p><small>Matched '+esc(r.why)+'</small></div>').join('')}<p>${t.ai?'Model context included '+t.count+' earlier turns.':'A keyword rule selected this question. It cannot answer general questions.'}</p></details>
+ ${turns.length?'':'<div class=intro><div><h1>What do you need help with?</h1><p>Ask about this device, check an import or find something you saved.</p></div></div>'}
+ <div class=line><button class=chip onclick="inputText='What model are you using?';respond()">Which model is running?</button><button class=chip onclick="show(5)">Check a file</button><button class=chip onclick="show(2)">Find a note</button></div><div id=conversation>${turns.map((t,i)=>`<div class=bubble>${esc(t.ask)}</div><article><span class=tag>${t.direct?'App check · No AI':t.ai?'Local AI · Draft':'Guided check · No AI'}</span><div class=reply>${esc(t.reply)}</div><div class=question><b>Open question</b><p>${esc(t.gap)}</p></div>
+ <details><summary>What informed this? · ${t.refs.length} related notes</summary><p>Your message is the starting point. The facts have not been independently verified.</p>${t.refs.map(r=>'<div class=muted><b>'+esc(r.title)+'</b><p>'+esc(r.body)+'</p><small>Matched '+esc(r.why)+'</small></div>').join('')}<p>${t.direct?'Read from this session at the time of the request. No model was asked.':t.ai?'Model context included '+t.count+' earlier turns.':'A keyword rule selected this question. It cannot answer general questions.'}</p></details>
  <div class=line><button onclick="saveTurn(${i})" ${t.saved?'disabled':''}>${t.saved?'Saved and checked ✓':'Save to Recall'}</button><button class=link onclick="follow(${i})">Answer the question</button></div></article>`).join('')}</div>
  <div class=box><textarea aria-label="Ask T0P1" id=ask placeholder="Write in your own words…" oninput="inputText=this.value" onkeydown="if((event.ctrlKey||event.metaKey)&&event.key==='Enter')respond()">${esc(inputText)}</textarea><div class=row><label><input type=checkbox ${useNotes?'checked':''} onchange="useNotes=this.checked"> Include related Recall notes</label><button class=primary id=send onclick="respond()"></button></div></div>
  <div class=line><small id=state></small><button id=enable class=chip onclick="enableAI()">Enable local AI</button></div>
@@ -136,9 +135,11 @@ async function respond(){
  let ask=inputText, t=topic(ask), refs=useNotes?related(ask).slice(0,3).map(x=>({title:x.n.title,body:[x.n.lesson,x.n.gap,x.n.answer].filter(Boolean).join(' · ').slice(0,600),why:x.why})):[]
  let gap=t?t[2]:refs.length?'What has changed since you saved the related note?':'What have you observed directly, and what are you assuming?'
  let reply=t?t[3]:refs.length?'A saved note shares terms with your message. Check its original context before reusing it.':'I can flag a missing piece here. A model is needed for a conversational answer.'
- let ai=false,history=turns.slice(-3).map(x=>[x.ask.slice(0,500),x.reply.slice(0,500)])
+ let ai=false,history=(useNotes?turns:[]).slice(-3).map(x=>[x.ask.slice(0,500),x.reply.slice(0,500)])
  busy=true;statusLine()
- if(engine){
+ const direct=directAnswer(ask)
+ if(direct){[reply,gap]=direct;refs=[];history=[]}
+ else if(engine){
  try{
  let session=await engine.clone()
  try{
@@ -149,19 +150,14 @@ async function respond(){
  }finally{session.destroy()}
  }catch{reply='The local model could not answer. Try a shorter message. '+reply}
  }
- turns.push({ask,refs,reply,gap,ai,count:history.length});busy=false;inputText=''
+ recordCheck('Ask',direct?'Direct check':ai?'Model draft':'Rules only',direct?'Used app state without a model.':'Related notes are context, not independent proof.')
+ turns.push({direct:!!direct,ask,refs,reply,gap,ai,count:history.length});busy=false;inputText=''
  if(page===4){chat();$('conversation').lastElementChild.scrollIntoView({block:'start'})}
 }
 function saveTurn(i){
  let t=turns[i];if(t.saved)return
- const note={title:t.ask.slice(0,75),lesson:t.ask+'\n\n'+(t.ai?'AI draft':'Rule suggestion')+' · Unverified\n'+t.reply,source:'Ask T0P1',date:new Date().toLocaleDateString(),gap:t.gap,answer:'',history:[],tags:''}
- try{
- let stored=JSON.parse(localStorage.getItem(key)||'[]')
- if(JSON.stringify(stored)!==JSON.stringify(notes))return alert('Notes changed elsewhere. Export this tab before reloading.')
- const next=[note,...notes],raw=JSON.stringify(next)
- localStorage.setItem(key,raw)
- if(localStorage.getItem(key)!==raw)throw Error()
- notes=next;t.saved=true;chat()
- }catch{alert('Save could not be verified. Keep this tab open and copy the response.')}
+ const note={title:t.ask.slice(0,75),lesson:t.ask+'\n\n'+(t.direct?'App observation':t.ai?'AI draft':'Rule suggestion')+' · Unverified\n'+t.reply,source:'Ask T0P1',date:new Date().toLocaleDateString(),gap:t.gap,answer:'',history:[],tags:''}
+ notes.unshift({...note,origin:{time:new Date().toISOString(),related:t.refs.map(r=>r.title)}})
+ if(persist('Save reply')){t.saved=true;chat()}
 }
-show(5);detect()
+show(4);detect()
