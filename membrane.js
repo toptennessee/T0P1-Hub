@@ -31,7 +31,7 @@ function diagnostics(){
 function directAnswer(s){
  const q=s.toLowerCase()
  if(/(edit|modify|change|write|deploy|update|rewrite|push).{0,40}(code|github|website|site|page|repo)|access.{0,20}(github|repo|account)/.test(q))
- return ['This page has no GitHub write connection. It can help draft a suggestion, but it cannot edit its own code, deploy changes or access your accounts. ChatGPT’s GitHub connection is separate.','What change do you want to describe?']
+ return ['Use Tools → Edit this site to preview appearance settings and request a GitHub review branch. Chat cannot deploy code or access accounts.','What change do you want to describe?']
  if(/^(?:hey[, ]+)?(?:what are you|what model(?: are you(?: using)?)?|who created you|which model(?: is active| are you using)?|are you (?:local|a local model|an? ai|running locally)|who (?:are you|made you)|what can you do|is (?:the |my )?(?:local (?:ai|model)|ai|qwen) (?:on|active|working|running))\s*[?.!]*$/i.test(q.trim()))
  return [engine?.local?'T0P1 is running '+localName+' locally through WebLLM. T0P1 handles retrieval and checks. This answer used the active session state.':'You are using T0P1 Hub. '+(engine?'A browser language model session is active.':'No model session is active here. '+statusText+'.')+' The site uses the browser’s LanguageModel interface. Chrome can provide Gemini Nano. The exact model version and license are not reported here. This answer came from the app’s configuration. Use Check this device for hardware hints.','What task do you want to run on this device?']
  if(/(^(?:run (?:an? )?)?audit[?.! ]*$|my table|these rows|my file|imported file|this table|this file|my data)/.test(q)){
