@@ -3,7 +3,7 @@ function sources(){
  $('view').innerHTML=`<div class=intro><div><div class=tag>Sources · Read only</div><h1>${audit?'Review your records':'What would you like to check?'}</h1><p>Start with one file. Review possible matches before grouping anything.</p></div></div>
  ${recoveryPanel()}
  <section class=box><div class=line><button class=primary onclick="$('file').click()">${audit?'Replace table':'Open CSV or JSON'}</button><input hidden id=file type=file accept=".csv,.json" onchange="if(this.files[0])loadTable(this.files[0])"><button onclick="sampleTable()">Try four rows</button>${harvestSession?'<button onclick="showHarvest()">Resume grouped snapshot</button>':''}</div>
- <small>Table up to 2 MB · UTF-8 or marked UTF-16. The original stays unchanged. New tables replace this preview. Comparison reports open separately.</small>
+ <small>Table up to 2 MB · UTF-8 or marked UTF-16. For precise amounts or long IDs, use CSV or quoted JSON text. The original stays unchanged. New tables replace this preview. Comparison reports open separately.</small>
  ${intakeTools()}
  <details ${handle?'open':''}><summary>Link a file or check follow-ups</summary>
  <p>Use Deal ID, Status, Next follow up and optional Amount USD. Replace customer names with IDs. Dates use YYYY-MM-DD with optional HH:MM in local time.</p><button onclick="salesExample()">Try example quotes</button>
