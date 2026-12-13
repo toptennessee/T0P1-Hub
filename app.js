@@ -158,6 +158,7 @@ function chat(){
  ${last?`<section class=step><small>${last.direct?'App check':last.ai?esc(last.provider):last.calls?'AI response held':'Local rules · No AI'}</small>
  ${last.ai&&last.draft?'':`<div class=reply>${esc(last.reply)}</div>`}
  ${last.gap?`<h1>${esc(last.gap)}</h1>`:''}
+ ${last.publicCheck?'<button class=primary onclick="factPanel()">Review a public topic</button>':''}
  ${last.options?'<div class=line>'+last.options.map((o,i)=>'<button class=chip onclick="takeOption('+i+')">'+esc(o)+'</button>').join('')+'</div><small>AI suggestions · Choose one or answer in your own words.</small>':''}
  <details><summary>Why this step?</summary><p>${esc(last.reason)}</p><small>${last.calls} model requests · ${last.elapsed} ms · ${last.count} earlier turns sent</small></details>
  ${last.refs.length?`<details><summary>Related notes · ${last.refs.length}</summary>${last.refs.map(r=>'<p>'+esc(r.title)+' · '+esc(r.why)+'</p>').join('')}</details>`:''}</section>`:'<h1 id=welcome>What’s on your mind?</h1>'}</div>
@@ -165,12 +166,13 @@ function chat(){
  <div class=row><button class=link id=modeLabel aria-controls=models onclick="$('models').hidden=!$('models').hidden;this.setAttribute('aria-expanded',!$('models').hidden)"></button><button class=primary id=send onclick="respond()"></button></div></div>
  ${last||working||audit?'<div class=line><button class=link onclick="openResult()">'+(working?'Open working copy':audit?'Review result & compare columns':'Use what we have')+'</button></div>':''}
  <section id=models ${worker&&!engine?'':'hidden'}>
-  <div class=line><small id=state></small><button id=enable class=chip onclick="plan('browser')">Review browser AI</button><button hidden id=testAI onclick="testAIResponse()">Test AI</button><button hidden id=release onclick="releaseModel()">Stop model</button></div>
+  <p>Qwen and Browser AI generate replies on this device. Neither automatically searches the web. Refreshing stops the active model.</p>
+ <div class=line><small id=state></small><button id=enable class=chip onclick="plan('browser')">Review browser AI</button><button hidden id=testAI onclick="testAIResponse()">Test AI</button><button hidden id=release onclick="releaseModel()">Stop model</button></div>
  ${localPanel()}
  <small role=status id=testReport></small>
 
- <small>Refreshing ends this session. Saved notes stay in this browser.</small></section>
- <details id=extras><summary>Files, Recall &amp; more</summary>
+ <small>Saved notes stay in this browser.</small></section>
+ <details id=extras><summary>Files, public facts &amp; Recall</summary>
  <label><input type=checkbox ${useNotes?'checked':''} onchange="useNotes=this.checked;compose()"> Include related Recall notes</label>
  ${workspaceTools()}
  <small>Chat stays in this tab. Imported tables are checked separately. AI uses recent conversation, up to 1,200 characters of your working copy or latest draft and, when enabled, up to three matching notes. Start over to remove prior context.</small></details></div>`
@@ -180,7 +182,8 @@ async function respond(){
  if(busy||!inputText.trim())return
  const prior=turns.at(-1),raw=inputText.trim()
  const ask=raw
- const direct=directAnswer(ask),state=investigation(ask,turns.slice(working?.through||0))
+ const publicCheck=needsPublicCheck(ask)
+ const direct=publicCheck?['Choose a public topic to check. Nothing from this conversation will be filled in.','']:ask.includes('[Unverified source ·')?null:directAnswer(ask),state=investigation(ask,turns.slice(working?.through||0))
  const refs=!direct&&useNotes?related(ask).filter(x=>x.why.split(' · ').some(w=>w.length>=4&&!/^(some|like|this|they|would|could|your|there|were|where|when|want|need|what|help|more|have|about|with|from|that|just)$/i.test(w))).slice(0,3).map(({n,why})=>({title:n.title,body:[n.lesson,n.gap,n.answer].filter(Boolean).join(' · ').slice(0,600),why,open:n.answer?'':n.gap})):[]
  let gap='',reply='',reason='',calls=0,ai=false,draft='',history=[],options
  const wantsDraft=/\b(write|draft|make|build|plan|design|create|compose|rewrite|revise|generate|prepare|produce)\b/i.test(ask)||!!(prior?.gap&&prior.wantsDraft&&!direct)
@@ -189,7 +192,7 @@ async function respond(){
  const brief=working?.body.slice(-1200)||previous?.draft.slice(0,1000)||''
  busy=true;statusLine();$('conversation').classList.add('waiting')
  const started=performance.now(),provider=modelName()
- if(direct){[reply,gap]=direct;reason='Read from this tab using a built-in check.'}
+ if(direct){[reply,gap]=direct;reason=publicCheck?'External lookup requires a separate topic and approval.':'Read from this tab using a built-in check.'}
  else if(engine){
  try{
  let session=await engine.clone()
@@ -212,7 +215,7 @@ async function respond(){
  }
  if(!reason)reason='The model did not complete this request.'
  recordCheck('Ask',direct?'Direct check':ai?'Model response':calls?'Held':'Guided check',reason)
- turns.push({wantsDraft,draft,provider,reason,calls,options,focus:state.focus,elapsed:Math.round(performance.now()-started),direct:!!direct,ask,refs,reply,gap,ai,count:calls?history.length:0});busy=false;inputText=''
+ turns.push({publicCheck,wantsDraft,draft,provider,reason,calls,options,focus:state.focus,elapsed:Math.round(performance.now()-started),direct:!!direct,ask,refs,reply,gap,ai,count:calls?history.length:0});busy=false;inputText=''
  if(page===4){chat();$('conversation').scrollIntoView({block:'nearest'});$('ask').focus({preventScroll:true})}
 }
 function saveTurn(i){

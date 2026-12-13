@@ -1,7 +1,7 @@
 let remaining=0,handle=null, audit=null, timer=null, runs=[], delay=0, reading=false, issue=''
 function sources(){
  $('view').innerHTML=`<div class=intro><div><div class=tag>T0P1 / Source audit</div><h1>What needs attention?</h1><p>Bring in a table. Find gaps, inspect changes and export a proposed cleanup.</p></div></div>
- <div class=desk><div class=box><h2>Choose a source</h2><p>Use a CSV export from a spreadsheet or Notion, or a JSON array of records. Up to 2 MB. Data stays in this tab.</p>
+ <div class=desk><div class=box><h2>Choose a source</h2>${intakeTools()}<p>Use a CSV export from a spreadsheet or Notion, or a JSON array of records. Up to 2 MB. Data stays in this tab.</p>
  <details><summary>Sales follow-up format</summary><p>Use Deal ID, Status, Next follow up and optional Amount USD. Dates use YYYY-MM-DD with optional HH:MM in local time. Use one row per deal. Replace customer names with IDs.</p><button onclick="salesExample()">Try example quotes</button></details><input id=file type=file accept=".csv,.json" aria-label="Import CSV or JSON" onchange="if(this.files[0])loadTable(this.files[0])">
  <div class=line>${window.showOpenFilePicker?'<button onclick="linkTable()">Link local file</button>':''}<button class=primary onclick="sampleTable()">Try sample data →</button></div>
  <p><small>Import replaces the current preview. Your original file is never edited.</small></p></div>
