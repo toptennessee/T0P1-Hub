@@ -1,6 +1,6 @@
 // Compose independent suggestions around the same ongoing conversation.
 let scenario=null, salesRequested=false, contextTimer
-function clearWorkspace(){scenario=null;salesRequested=false;baseline=null;mix=[50,40,10]}
+function clearWorkspace(){working=null;scenario=null;salesRequested=false;baseline=null;mix=[50,40,10]}
 function draftContext(){clearTimeout(contextTimer);contextTimer=setTimeout(compose,220)}
 function compose(){
  if(page!==4||!$('context'))return
@@ -63,7 +63,7 @@ function drawScenario(){
  paint()
 }
 function workspaceTools(){
- return `<div class=line><button class=chip onclick="$('attachTable').click()">＋ Add CSV or JSON</button><input hidden type=file id=attachTable accept=".csv,.json" onchange="if(this.files[0]&&(!audit||confirm('Replace the current table and disconnect any monitored file?')))loadTable(this.files[0])"><button class=chip onclick="configureScenario()">＋ What if?</button><button class=chip onclick="show(2)">Recall</button></div>
+ return `<div class=line><button class=chip onclick="$('attachTable').click()">＋ Add CSV or JSON</button><input hidden type=file id=attachTable accept=".csv,.json" onchange="if(this.files[0]&&(!audit||confirm('Replace the current table and disconnect any monitored file?')))loadTable(this.files[0])"><button class=chip onclick="openResult()">Working copy</button><button class=chip onclick="configureScenario()">＋ What if?</button><button class=chip onclick="show(2)">Recall</button></div>
  <button class=link onclick="keepThought()">Save thought to Recall</button><div id=context></div><div id=attention>${notice()}</div><div id=custom></div><details id=salesPanel ontoggle="salesRequested=this.open;if(this.open)studio()"><summary>Sales scenario</summary><div id=studio></div></details>`
 }
 

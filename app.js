@@ -88,7 +88,7 @@ let items=(q?related(q):notes.map((n,i)=>({n,i}))).filter(x=>page!==3||x.n.gap&&
 $('feed').innerHTML=items.map(({n,i,why})=>`<article><small>${esc(n.date)} ${n.source?' · '+esc(n.source):''}</small><h3>${esc(n.title)}</h3>${n.lesson!==n.title?'<p>'+esc(n.lesson)+'</p>':''}
 ${why?'<p>Matched '+esc(why)+'</p>':''}
 ${n.gap?'<div class=question><small>'+(n.answer?'Answered':'Open question')+'</small><br>'+esc(n.gap)+(n.answer?'<p>'+esc(n.answer)+'</p>':'')+'</div>':''}
-<div class=line><button onclick="editGap(${i})">${n.gap?(n.answer?'Revisit':'Answer'):'Add question'}</button><button onclick="review(${i})">Review outcome</button><button class=link onclick="removeNote(${i})">Delete</button></div>${n.history.map(reviewText).join('')}</article>`).join('')||'<p class=empty>'+(q?'No matches. Try another word.':page===3?'No open questions. Keep a suggested question when saving a thought.':'Your first saved thought will appear here.')+'</p>'}
+<div class=line>${n.work?'<button onclick="resumeWork('+i+')">Continue working</button>':''}<button onclick="editGap(${i})">${n.gap?(n.answer?'Revisit':'Answer'):'Add question'}</button><button onclick="review(${i})">Review outcome</button><button class=link onclick="removeNote(${i})">Delete</button></div>${n.history.map(reviewText).join('')}</article>`).join('')||'<p class=empty>'+(q?'No matches. Try another word.':page===3?'No open questions. Keep a suggested question when saving a thought.':'Your first saved thought will appear here.')+'</p>'}
 function editGap(i){let n=notes[i];$('info').innerHTML=`<h2>${esc(n.title)}</h2><form id=resolve><label>Question<input required id=question value="${esc(n.gap||'')}"></label><label>What did you find? Leave blank to keep open.<textarea id=answer>${esc(n.answer||'')}</textarea></label><button class=primary>Save changes</button></form>`;$('modal').showModal();$('resolve').onsubmit=e=>{e.preventDefault();n.revisions=[...(n.revisions||[]),{gap:n.gap,answer:n.answer,time:new Date().toISOString()}];n.gap=$('question').value.trim();n.answer=$('answer').value.trim();if(!persist('Update question'))return;$('modal').close();desk(page)}}
 fetch('results.json').then(r=>r.json()).then(data=>{rows=data;if(page<2)show(page)}).catch(()=>{if(page<2)$('view').textContent='Test data unavailable. Recall still works.'})
 const turns=[]
@@ -148,10 +148,11 @@ async function enableAI(){
 let visibleDraft=true
 function chat(){
  const last=turns.at(-1),i=turns.length-1
- const draft=turns.findLast(t=>t.draft)
+ const draft=turns.slice(working?.through||0).findLast(t=>t.draft)
 
  $('view').innerHTML=`<div class="talk quiet">
- ${last?`<div class=row><details class=past><summary>Conversation · ${turns.length}</summary>${turns.map((t,j)=>`<section><b>${esc(t.ask)}</b><p>${esc(t.reply)}</p>${esc(t.gap)}<p><small>${esc(t.ai?t.provider:t.calls?'AI response held':'No AI')} · ${t.elapsed} ms</small></p><button onclick="saveTurn(${j})" ${t.saved?'disabled':''}>${t.saved?'Saved':'Save to Recall'}</button></section>`).join('')}</details><button class=link onclick="if(!busy&&confirm('Clear this conversation and draft? Saved notes stay in Recall.')){turns.length=0;inputText='';visibleDraft=true;clearWorkspace();chat()}">Start over</button></div>`:''}
+ ${working&&!last?'<div class=row><small>Continuing · '+esc(working.title)+'</small><button onclick="if(!busy&&confirm(\'Clear the working copy? Unsaved edits will be lost.\')){clearWorkspace();inputText=\'\';chat()}">Start over</button></div>':''}
+ ${last?`<div class=row><details class=past><summary>Conversation · ${turns.length}</summary>${turns.map((t,j)=>`<section><b>${esc(t.ask)}</b><p>${esc(t.reply)}</p>${esc(t.gap)}<p><small>${esc(t.ai?t.provider:t.calls?'AI response held':'No AI')} · ${t.elapsed} ms</small></p><button onclick="saveTurn(${j})" ${t.saved?'disabled':''}>${t.saved?'Saved':'Save to Recall'}</button></section>`).join('')}</details><button class=link onclick="if(!busy&&confirm('Clear this conversation and unsaved working copy? Saved notes stay in Recall.')){turns.length=0;inputText='';visibleDraft=true;clearWorkspace();chat()}">Start over</button></div>`:''}
  <div id=conversation aria-live=polite>
  ${draft?`<details class=paper ${visibleDraft?'open':''} ontoggle="if(this.isConnected)visibleDraft=this.open"><summary>Working draft · ${draft.ai?'AI generated':'Your notes'}</summary><div class=reply>${esc(draft.draft)}</div><button class=link onclick="navigator.clipboard.writeText(this.previousElementSibling.textContent).then(()=>this.textContent='Copied',()=>this.textContent='Select the draft to copy')">Copy draft</button></details>`:''}
  ${last?`<section class=step><small>${last.direct?'App check':last.ai?esc(last.provider):last.calls?'AI response held':'Local rules · No AI'}</small>
@@ -162,6 +163,7 @@ function chat(){
  ${last.refs.length?`<details><summary>Related notes · ${last.refs.length}</summary>${last.refs.map(r=>'<p>'+esc(r.title)+' · '+esc(r.why)+'</p>').join('')}</details>`:''}</section>`:'<h1 id=welcome>What’s on your mind?</h1>'}</div>
  <div class=box><textarea aria-label="Your message" id=ask placeholder="${last?last.gap?'Answer or take this somewhere else…':'What would you change?':'A few words are enough…'}" oninput="inputText=this.value;draftContext()" onkeydown="if(!event.isComposing&&event.key==='Enter'&&!event.shiftKey){event.preventDefault();respond()}">${esc(inputText)}</textarea>
  <div class=row><button class=link id=modeLabel aria-controls=models onclick="$('models').hidden=!$('models').hidden;this.setAttribute('aria-expanded',!$('models').hidden)"></button><button class=primary id=send onclick="respond()"></button></div></div>
+ ${last||working||audit?'<div class=line><button class=link onclick="openResult()">'+(working?'Open working copy':audit?'Review result & compare columns':'Use what we have')+'</button></div>':''}
  <section id=models ${worker&&!engine?'':'hidden'}>
   <div class=line><small id=state></small><button id=enable class=chip onclick="plan('browser')">Review browser AI</button><button hidden id=testAI onclick="testAIResponse()">Test AI</button><button hidden id=release onclick="releaseModel()">Stop model</button></div>
  ${localPanel()}
@@ -171,20 +173,20 @@ function chat(){
  <details id=extras><summary>Files, Recall &amp; more</summary>
  <label><input type=checkbox ${useNotes?'checked':''} onchange="useNotes=this.checked;compose()"> Include related Recall notes</label>
  ${workspaceTools()}
- <small>Chat stays in this tab. Imported tables are checked separately. AI uses recent conversation, the latest draft and, when enabled, up to three matching notes. Start over to remove prior context.</small></details></div>`
+ <small>Chat stays in this tab. Imported tables are checked separately. AI uses recent conversation, up to 1,200 characters of your working copy or latest draft and, when enabled, up to three matching notes. Start over to remove prior context.</small></details></div>`
  statusLine();compose();drawScenario();if(window.paintLook&&(previewLook||publishedLook))paintLook(previewLook||publishedLook)
 }
 async function respond(){
  if(busy||!inputText.trim())return
  const prior=turns.at(-1),raw=inputText.trim()
  const ask=raw
- const direct=directAnswer(ask),state=investigation(ask,turns)
+ const direct=directAnswer(ask),state=investigation(ask,turns.slice(working?.through||0))
  const refs=!direct&&useNotes?related(ask).filter(x=>x.why.split(' · ').some(w=>w.length>=4&&!/^(some|like|this|they|would|could|your|there|were|where|when|want|need|what|help|more|have|about|with|from|that|just)$/i.test(w))).slice(0,3).map(({n,why})=>({title:n.title,body:[n.lesson,n.gap,n.answer].filter(Boolean).join(' · ').slice(0,600),why,open:n.answer?'':n.gap})):[]
  let gap='',reply='',reason='',calls=0,ai=false,draft='',history=[],options
  const wantsDraft=/\b(write|draft|make|build|plan|design|create|compose|rewrite|revise|generate|prepare|produce)\b/i.test(ask)||!!(prior?.gap&&prior.wantsDraft&&!direct)
- const recent=turns.slice(-3)
- const previous=turns.findLast(t=>t.draft)
- const brief=previous?.draft.slice(0,1000)||''
+ const recent=turns.slice(working?.through||0).slice(-3)
+ const previous=recent.findLast(t=>t.draft)
+ const brief=working?.body.slice(-1200)||previous?.draft.slice(0,1000)||''
  busy=true;statusLine();$('conversation').classList.add('waiting')
  const started=performance.now(),provider=modelName()
  if(direct){[reply,gap]=direct;reason='Read from this tab using a built-in check.'}
@@ -192,7 +194,7 @@ async function respond(){
  try{
  let session=await engine.clone()
  try{
- history=recent.map(t=>[t.ask.slice(0,500),((t===previous?'':t.reply)+' '+t.gap+(t.options?' Suggested choices: '+t.options.join(' | '):'')).trim().slice(0,700)])
+ history=recent.map(t=>[t.ask.slice(0,500),((t===previous&&!working?.body?'':t.reply)+' '+t.gap+(t.options?' Suggested choices: '+t.options.join(' | '):'')).trim().slice(0,700)])
  const instruction=flightPrompt(state,wantsDraft)
  calls++
  const output=(await session.prompt(guidance+' '+instruction+' '+JSON.stringify({history,notes:refs.map(x=>({title:x.title,body:x.body})),brief,current:ask}))).trim()
