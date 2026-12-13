@@ -115,6 +115,7 @@ async function extractLocal(file){
  const sig=String.fromCharCode(...bytes.slice(0,5))
  let sections,warning
  if(ext==='pdf'&&sig==='%PDF-')[sections,warning]=await readPDF(bytes)
+ else if((ext==='png'&&sig.startsWith('\x89PNG'))||(['jpg','jpeg'].includes(ext)&&sig.startsWith('\xff\xd8\xff'))){sections=[['Image','']];warning='Select Read image text to try English OCR.'}
  else if(['docx','xlsx','pptx'].includes(ext)&&sig.startsWith('PK\x03\x04'))[sections,warning]=await readOffice(bytes,ext)
  else if(['txt','md','json','csv','tsv','log','xml','yaml','yml','srt'].includes(ext)&&!bytes.includes(0)&&!sig.startsWith('%PDF-')&&!sig.startsWith('PK\x03\x04')){
  const t=new TextDecoder('utf-8',{fatal:true}).decode(bytes)
@@ -124,14 +125,14 @@ async function extractLocal(file){
  }else throw Error('Unsupported file or mismatched format. Use a text export for scans and older file types.')
  const blank=sections.filter(x=>!x[1].trim()).map(x=>x[0])
  const size=sections.reduce((n,x)=>n+x[1].length,0)
- if(!sections.length||blank.length===sections.length)throw Error('No readable text. This may need OCR. No text added.')
+ if(!sections.length||blank.length===sections.length&&!['pdf','png','jpg','jpeg'].includes(ext))throw Error('No readable text. This may need OCR. No text added.')
  if(size>1500000)throw Error('Limit is 1.5 million extracted characters. Split the document.')
  const suspect=sections.some(x=>/[\u0000-\u0008\uFFFD]/.test(x[1]))
  return {sections,warning,blank,size,suspect,ext}
 }
 function filePanel(){
  if(busy)return
- $('info').innerHTML=`<h2>Read a document</h2><p>Text PDFs, DOCX, PPTX, XLSX and UTF-8 text including CSV, JSON and Markdown. Up to 10 MB. Scans need OCR first.</p><small>Processed in this tab. PDF and Office readers download from jsDelivr, which receives network details. No document is uploaded. Preview before adding text.</small><input id=docInput aria-label="Choose document" type=file><div id=docPreview role=status></div>`
+ $('info').innerHTML=`<h2>Read a document</h2><p>Text PDFs, DOCX, PPTX, XLSX and UTF-8 text including CSV, JSON and Markdown. Up to 10 MB. PNG, JPEG and scanned PDF pages support optional English OCR.</p><small>Processed in this tab. PDF and Office readers download from jsDelivr, which receives network details. No document is uploaded. Preview before adding text.</small><input id=docInput aria-label="Choose document" type=file><div id=docPreview role=status></div>`
  $('modal').showModal()
  const picker=$('docInput'),out=$('docPreview')
  picker.onchange=async()=>{
@@ -140,14 +141,35 @@ function filePanel(){
  try{
  const {sections,warning,blank,size,suspect,ext}=await extractLocal(file)
  if(!out.isConnected)return
- out.innerHTML=`<p>1 · Opened ${esc(ext.toUpperCase())} · ${file.size} bytes</p><p>2 · ${sections.length-blank.length}/${sections.length} sections contain text · ${size} characters. ${blank.length?'No text in '+esc(blank.slice(0,10).join(', '))+'. ':''}${suspect?'Possible damaged characters. ':''}${esc(warning)}</p><label>3 · Compare with the original<select id=part>${sections.map(([name],i)=>'<option value="'+i+'">'+esc(name)+'</option>').join('')}</select></label><textarea aria-label="Extracted text" id=excerpt readonly style="min-height:25vh"></textarea><p>Select up to 3,000 characters or use the displayed section if shorter. Check numbers and names before adding.</p><button id=attachDoc>Use checked text</button><small id=docWarning></small>`
+ out.innerHTML=`<p>1 · Opened ${esc(ext.toUpperCase())} · ${file.size} bytes</p><p>2 · ${sections.length-blank.length}/${sections.length} sections contain text · ${size} characters. ${blank.length?'No embedded text in '+esc(blank.slice(0,10).join(', '))+'. ':''}${suspect?'Possible damaged characters. ':''}${esc(warning)}</p><label>3 · Compare with the original<select id=part>${sections.map(([name],i)=>'<option value="'+i+'">'+esc(name)+'</option>').join('')}</select></label>${['pdf','png','jpg','jpeg'].includes(ext)?'<p><button id=ocr>Read image text · English</button><br><small>Optional local OCR · about 7 MB of reader files on first use. Check the result against the image. Accuracy varies.</small></p>':''}<textarea aria-label="Extracted text" id=excerpt readonly style="min-height:25vh"></textarea><p>Select up to 3,000 characters or use the displayed section if shorter. Check numbers and names before adding.</p><button id=attachDoc>Use checked text</button><small id=docWarning></small>`
  const box=$('excerpt'),part=$('part')
  part.onchange=()=>{box.value=sections[+part.value][1];box.setSelectionRange(0,0);$('docWarning').textContent=''}
  part.onchange()
+ let ocrLabel=''
+ const selectPart=part.onchange
+ part.onchange=()=>{ocrLabel='';selectPart()}
+ const ocr=$('ocr'),attach=$('attachDoc'),msg=$('docWarning')
+ if(ocr)ocr.onclick=async()=>{
+ ocr.disabled=part.disabled=attach.disabled=picker.disabled=true
+ msg.textContent='Reading the image…'
+ try{
+ const {text,score}=await recognizeImage(await picture(file,+part.value))
+ ocrLabel=' · English OCR';box.value=text;box.setSelectionRange(0,0)
+ const original=sections[+part.value][1].trim()
+ const numbers=t=>JSON.stringify(t.match(/[+-]?\d+(?:[.,]\d+)*/g)||[])
+ const compare=original?(numbers(original)!==numbers(text)?'Numeric mismatch. Compare both readings before using this. ':original.replace(/\s+/g,' ')===text.replace(/\s+/g,' ')?'Both readings agree after spacing. ':'The two readings differ. '):'No embedded text to compare. '
+ msg.textContent=compare+'OCR confidence signal '+score+'/100. This is not measured accuracy. Check every critical value.'
+ if(original){
+ const details=document.createElement('details'),summary=document.createElement('summary'),body=document.createElement('p')
+ summary.textContent='Show embedded text';body.textContent=original;details.append(summary,body);msg.append(details)
+ }
+ }catch(e){msg.textContent=e.message}
+ finally{ocr.disabled=part.disabled=attach.disabled=picker.disabled=false}
+ }
  $('attachDoc').onclick=()=>{
  const s=box.value.slice(box.selectionStart,box.selectionEnd)||box.value
  if(!s.trim()||s.length>3000)return $('docWarning').textContent=' Select a nonempty passage under 3,001 characters.'
- stageExcerpt(file.name+' · '+sections[+part.value][0],s)
+ stageExcerpt(file.name+' · '+sections[+part.value][0]+ocrLabel,s)
  }
  }catch(e){out.textContent='Held · '+e.message}
  finally{picker.disabled=false}
@@ -155,4 +177,51 @@ function filePanel(){
 }
 function intakeTools(){
  return '<div class=line><button class=chip onclick="filePanel()">Read a document</button><button class=chip onclick="factPanel()">Check a public fact</button></div>'
+}
+let ocrAssets
+async function recognizeImage(blob){
+ const bitmap=await createImageBitmap(blob)
+ const canvas=document.createElement('canvas')
+ try{
+ if(bitmap.width*bitmap.height>16000000)throw Error('Crop the image below 16 megapixels first.')
+ canvas.width=bitmap.width;canvas.height=bitmap.height
+ const c=canvas.getContext('2d');c.fillStyle='white';c.fillRect(0,0,canvas.width,canvas.height);c.drawImage(bitmap,0,0)
+ }finally{bitmap.close()}
+ const png=await new Promise(resolve=>canvas.toBlob(resolve))
+ const image=new Uint8Array(await png.arrayBuffer())
+ if(!ocrAssets)ocrAssets=await Promise.all([
+ pinnedResource('tesseract.js-core@6.0.0/tesseract-core-lstm.wasm.js','d1o1328q4QDgJglEPmvVyvzQeYPdYXVFTKSkMqdzBoc='),
+ pinnedResource('@tesseract.js-data/eng@1.0.0/4.0.0_best_int/eng.traineddata.gz','RbTLNGckrBd08cNvQvGCuIe82yjr5j5v/5CsQfP8/5E=')])
+ const [core,lang]=ocrAssets
+ const data=await new Response((await fetch(lang)).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+ const script=URL.createObjectURL(new Blob([`importScripts("${core}")
+ onmessage=async e=>{
+ try{
+ const m=await TesseractCore(),api=new m.TessBaseAPI()
+ m.FS.writeFile('/eng.traineddata',new Uint8Array(e.data.data))
+ if(api.Init('/','eng',1)!==0)throw Error()
+ m.FS.writeFile('/input',e.data.image)
+ if(api.SetImageFile(1,0)===1)throw Error()
+ const text=api.GetUTF8Text().trim()
+ postMessage({text,score:api.MeanTextConf()})
+ }catch{postMessage(null)}
+ }`],{type:'text/javascript'}))
+ return new Promise((resolve,reject)=>{
+ const w=new Worker(script)
+ const done=x=>{clearTimeout(t);w.terminate();URL.revokeObjectURL(script);if(x?.text)resolve(x);else reject(Error('No usable OCR text. Try a clearer crop.'))}
+ const t=setTimeout(()=>done(null),60000)
+ w.onerror=()=>done(null);w.onmessage=e=>done(e.data);w.postMessage({image,data},[image.buffer,data])
+ })
+}
+async function picture(file,index){
+ if(!/\.pdf$/i.test(file.name))return file
+ const task=pdfReader.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,useWasm:false,enableXfa:false})
+ try{
+ const p=await (await task.promise).getPage(index+1)
+ const original=p.getViewport({scale:1})
+ const viewport=p.getViewport({scale:Math.min(2,2800/Math.max(original.width,original.height))})
+ const c=document.createElement('canvas');c.width=Math.ceil(viewport.width);c.height=Math.ceil(viewport.height)
+ await p.render({canvasContext:c.getContext('2d'),viewport}).promise
+ return await new Promise(resolve=>c.toBlob(resolve))
+ }finally{await task.destroy()}
 }
