@@ -40,14 +40,31 @@ function csvRows(s){
  if(v||r.length||closed)out.push([...r,v])
  return out
 }
+// Compare decimal values before and after JSON serialization without rounding the input.
+function decimalKey(token){
+ const [mantissa,exp='0']=token.toLowerCase().split('e')
+ const [whole,frac='']=mantissa.replace(/^-/,'').split('.')
+ const digits=(whole+frac).replace(/^0+/,'')
+ if(!digits)return '0'
+ const significant=digits.replace(/0+$/,'')
+ return (token.startsWith('-')?'-':'')+significant+'e'+(Number(exp)-frac.length+digits.length-significant.length)
+}
+function checkedRecords(raw){
+ // Capture tokens even in browsers without JSON reviver context.source.
+ const tokens=raw.matchAll(/"(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g)
+ for(const [token] of tokens){
+ if(token.startsWith('"'))continue
+ const v=Number(token)
+ if(!Number.isFinite(v)||Object.is(v,-0)||(Number.isInteger(v)&&!Number.isSafeInteger(v))||decimalKey(token)!==decimalKey(String(v))){
+ throw Error('A number would change during import. Keep the original and export that column as quoted text or CSV. No rounded preview was created.')
+ }
+ }
+ return JSON.parse(raw)
+}
 function inspectTable(name,raw){
  let data,cols,absent
  if(/\.json$/i.test(name)){
- let objs=JSON.parse(raw,(k,v,ctx)=>{
- if(typeof v!=='number')return v
- if(!Number.isFinite(v)||(Number.isInteger(v)&&!Number.isSafeInteger(v)))throw Error('Export large numeric identifiers as text.')
- return v
- })
+ let objs=checkedRecords(raw)
  if(!Array.isArray(objs)||!objs.every(o=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.values(o).every(v=>typeof v==='string'||typeof v==='boolean'||typeof v==='number'||v===null)))throw Error('Use flat JSON records with text, numbers, booleans or null. Export numeric identifiers as text to preserve precision.')
  const keys=raw.match(/"(?:[^"\\]|\\.)*"\s*:/g)||[]
  if(keys.length!==objs.reduce((sum,o)=>sum+Object.keys(o).length,0))throw Error('Repeated JSON field names would hide values. Use unique field names.')
