@@ -17,7 +17,7 @@ function compose(){
  }):[]
  const numbers=[...q.matchAll(/(?:^|\s)(\d+(?:\.\d+)?)(?![\d.,]\d)\s+([a-zA-Z]+)\b/g)].filter(m=>+m[1]>0&&+m[1]<1e12).slice(0,4)
  $('context').innerHTML=`${audit?`<article><b>${esc(audit.name)}</b><p>${audit.data.length} rows · ${audit.gaps.length} blank cells · ${audit.dupes.length} exact repeats</p><button class=link onclick="show(5)">Inspect records →</button></article>`:''}
- ${issue?'<p>'+esc(issue)+'</p>':''}
+ ${issue?'<p>'+esc(issue)+'</p><button onclick="show(5)">Resolve import</button>':''}
  ${refs.map(({n,why})=>'<details><summary>Recall · '+esc(n.title)+'</summary><p>'+esc(n.lesson)+'</p><small>Related through '+esc(why)+'</small></details>').join('')}
  ${prompt?'<div class=question><small>Question to check</small><p>'+esc(prompt)+'</p></div>':''}
  ${numbers.length||fields.length?'<div class=line><small>Explore a change to</small>'+[...numbers.map(m=>({name:m[2],sum:+m[1]})),...fields].map((x,i)=>'<button class="chip suggested">'+esc(x.name)+' · '+formatValue(x.sum)+(x.n?' total':'')+'</button>').join('')+'</div>':''}`

@@ -47,3 +47,31 @@ body.writing{background:var(--surface,#f4f3ee)}
 #designBar{max-width:100%;overflow-wrap:anywhere}
 #designForm label{display:block;margin:14px 0}
 #designForm select{display:block;padding:8px;width:100%}
+/* Shared reading hierarchy for review screens */
+body:not(.writing) main{max-width:940px;margin:clamp(18px,4vw,54px) auto}
+body:not(.writing) h1{font:400 clamp(31px,4.6vw,48px)/1.1 Georgia,serif;letter-spacing:-.04em;margin:8px 0 14px}
+body:not(.writing) .intro{margin:0 0 24px}
+body:not(.writing) .intro p{max-width:65ch}
+body:not(.writing) :is(.box,article,.card,details){border-color:#d6dfd9}
+body:not(.writing) :is(.box,article,.card),dialog{background:#fffefa;border-radius:20px}
+body:not(.writing) .hero{background:#163c37}
+body:not(.writing) .lead,.hold{background:#e5efe9;padding:clamp(18px,3vw,30px)}
+body:not(.writing) .hold{background:#fff2da}
+body:not(.writing) .hint{background:#e6eee8;color:#213e38}
+body:not(.writing) :is(.primary,.on),dialog .primary{background:#086c60;color:white}
+body:not(.writing) summary,dialog summary{color:#26584e;padding:5px 0}
+body:not(.writing) :is(.line,.row),dialog .line{flex-wrap:wrap}
+body:not(.writing) #view>details,#reportArea>details{padding:14px 4px}
+body:not(.writing) :is(input,select,textarea),dialog :is(input,select,textarea){max-width:100%;color:#193f39}
+dialog{width:min(94%,740px);overflow-wrap:anywhere}
+dialog::backdrop{background:#0c282669}
+.scroll{overflow:auto;max-height:36vh}
+.scroll table{border-collapse:collapse;width:100%;font-size:14px}
+.scroll :is(th,td){padding:9px;border-bottom:1px solid #dfe6df;text-align:left;min-width:95px;white-space:pre-wrap}
+.scroll thead{position:sticky;top:0;background:#e5efe9}
+#menu[open]{position:absolute;top:10px;right:4%;background:#fffefa;z-index:8;width:min(92vw,370px);max-width:92vw;border:1px solid #dbe4de;border-radius:18px;box-shadow:0 12px 60px #0c35201f;padding:14px}
+#menu nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#menu nav button{text-align:left;color:#245148}
+#menu nav button.on{background:#ddefe7;color:#12483d}
+body:not(.writing) .desk>*{min-width:0}
+[hidden]{display:none!important}

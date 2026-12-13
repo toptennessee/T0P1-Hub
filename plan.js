@@ -78,15 +78,16 @@ async function executePlan(p){
 }
 function progressView(){
  const past=historyList(),suite=checks()
- $("view").innerHTML=`<div class=intro><h1>Plan &amp; progress</h1></div><div id=attention>${notice()}</div><button onclick="show(4)">Continue in workspace →</button>
- <section><h2>What has been established?</h2>
+ $("view").innerHTML=`<div class=intro><h1>What needs attention?</h1></div><div id=attention>${notice()}</div><button onclick="show(4)">Continue in workspace →</button>
+ <article class=lead><span class=tag>Next step</span><h2>${issue?'Resolve the held import':audit?'Review '+esc(audit.name):'Choose a source or start with a thought'}</h2><p>${issue?esc(issue):audit?audit.data.length+' rows · '+audit.dupes.length+' repeats · '+audit.gaps.length+' blanks':'File checks and grouping run without a model. Start AI only for interpretation or drafting.'}</p><button class=primary onclick="show(5)">Open sources</button></article>
+ <section><h2>What has been checked?</h2>
  <article><b>1 · Local checks</b><p>${suite.filter(x=>x.pass).length} of ${suite.length} synthetic checks passed. Next, compare a real export against a manual review.</p></article>
  <article><b>2 · Model comparison</b><p>${bench?esc(bench.provider)+' · '+bench.results.length+' answers recorded. Inspect accuracy and elapsed time.':'No report on this browser yet. Start with a four-answer pilot.'}</p></article>
  ${bench?'<article><b>Most recent local result</b><p>'+esc(comparisonSummary(bench.results.filter(r=>!r.guided),bench.results.filter(r=>r.guided)))+'</p><button onclick="show(6)">Inspect results</button></article>':''}
- <article><b>3 · Before connecting accounts</b><p>Still open. Test read-only permissions, revocation, ongoing cost and recovery before background access.</p></article>
+ <details><summary>Limits and remaining checks</summary><article><b>3 · Before connecting accounts</b><p>Still open. Test read-only permissions, revocation, ongoing cost and recovery before background access.</p></article>
  <article><b>4 · Before automatic changes</b><p>Still open. Require a current source check, explicit scope, verified rollback and independent outcome checks.</p></article>
- <article><b>5 · Before promoting lessons</b><p>Still open. Repeat on unfamiliar situations and test counterexamples. Retain failed cases.</p></article></section>
- <h2>Recent resource decisions</h2><small>Last 40 events saved locally. This is a browser history, not a tamper-proof audit.</small>
- ${past.map(x=>'<article><b>'+esc(x.task)+' · '+esc(x.result)+'</b><p>'+esc(x.detail)+'</p><small>'+esc(x.at)+'</small></article>').join('')||'<p>No resource events recorded here yet.</p>'}`
+ <article><b>5 · Before promoting lessons</b><p>Still open. Repeat on unfamiliar situations and test counterexamples. Retain failed cases.</p></article></details></section>
+ <details><summary>Recent resource decisions</summary><small>Last 40 events saved locally. This is a browser history, not a tamper-proof audit.</small>
+ ${past.map(x=>'<article><b>'+esc(x.task)+' · '+esc(x.result)+'</b><p>'+esc(x.detail)+'</p><small>'+esc(x.at)+'</small></article>').join('')||'<p>No resource events recorded here yet.</p>'}</details>`
 
 }

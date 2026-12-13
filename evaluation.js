@@ -81,6 +81,11 @@ function checks(){
  test('Preserve unresolved counts',()=>{
  const r=reconcile([['X','Done'],['X','Open'],['','Done']],0,1,'Done')
  return [r.matches===0&&r.missing===1&&r.uncertain===1,'An unknown ID and a conflicting status must stay unresolved.']})
+ test('Keep every row during a similarity review',()=>{
+ const t=inspectTable('check.csv','Item,Status\nRed label,Open\nlabel RED,Closed\n,Unknown')
+ const p=buildHarvest([t],0)
+ return [verifyHarvest([t],p)&&p.crops.length===1&&p.crops[0].differences.includes('Status')&&p.unmatched.length===1,'The disagreement and the row with no label must remain visible.']})
+ test('Reject a lost group member',()=>{const p=buildHarvest([table],0);p.crops[0].rows.pop();return [!verifyHarvest([table],p),'Dropping one repeated entry must stop export.']})
  return out
 }
 let running=false,stopRequested=false,bench=null
@@ -141,7 +146,7 @@ function scoreText(set){
  return set.length?set.filter(x=>x.pass).length+'/'+set.length+' correct · '+Math.round(avg(set.map(x=>x.ms)))+' ms average':'No results'
 }
 function comparisonSummary(plain,guided){
- if(plain.length!==trials.length||guided.length!==trials.length)return 'Waiting for eight complete pairs.'
+ if(plain.length!==trials.length||guided.length!==trials.length)return pilotSummary(plain,guided)
  const score=arr=>arr.filter(x=>x.pass).length
  const delta=score(guided)-score(plain)
  const elapsed=Number((avg(guided.map(x=>x.ms))-avg(plain.map(x=>x.ms))).toFixed(1))
@@ -153,7 +158,8 @@ function lab(){
  const paired=trials.map((_,i)=>result.filter(x=>x.i===i)).filter(pair=>pair.length===2&&pair.every(x=>!x.error)).flat()
  const plain=paired.filter(r=>!r.guided),guided=paired.filter(r=>r.guided)
  $('view').innerHTML=`<div class=intro><div><div class=tag>T0P1 / Evaluation</div><h1>Does it help?</h1><p>Test the software and the model separately. Only invented examples are used.</p></div></div>
- <div class=desk><article><h2>Model comparison</h2><p>${esc(modelName())} · Eight questions, two passes each. Each pair uses the same model. One adds the membrane guidance.</p>
+ ${importedReport?'<article class=lead><b>Imported · '+esc(importedReport.provider)+'</b><p>'+esc(pilotSummary(importedReport.results.filter(x=>!x.guided),importedReport.results.filter(x=>x.guided)))+'</p><button onclick="importedReport=null;lab()">Close imported report</button></article>':''}
+ <div class=desk><article><h2>Model comparison</h2><button onclick="$('reportPick').click()">Read a saved report</button><input hidden id=reportPick type=file accept=".json" onchange="readPilot(this.files[0])"><p role=status id=pilotError></p><p>${esc(modelName())} · Eight questions, two passes each. Each pair uses the same model. One adds the membrane guidance.</p>
  <div class=line>${running?'<button onclick="stopRequested=true;this.textContent=\'Stopping after this answer…\'">Stop after this answer</button>':engine?'<button class=primary onclick="plan(&quot;pilot&quot;)" '+(busy?'disabled':'')+'>Plan 4 answers</button>':'<button class=primary onclick="show(4);$(\'localOptions\').open=true">Choose a model in Ask →</button>'}</div>
  ${!busy&&bench?.status==='Pilot complete'?admission('expand',null)?'<p>'+esc(admission('expand',null))+'</p>':'<button onclick="plan(&quot;expand&quot;)">Review 12 more answers</button>':''}
  <p><small>The pilot targets copies and reopened jobs. Keep this tab open to continue with the same model. Previous runs are archived in browser storage.</small></p>
@@ -161,7 +167,7 @@ function lab(){
  ${bench?`<section aria-live=polite><b>${esc(bench.provider)} · ${esc(!running&&bench.status==='Running'?'Interrupted':bench.status)} · ${result.length}/16</b><p>${esc(bench.started)}</p><progress max=16 value="${result.length}"></progress>
  <p>Model alone · ${scoreText(plain)}</p><p>With guidance · ${scoreText(guided)}</p><p><b>${comparisonSummary(plain,guided)}</b></p><small>Completed pairs only. ${result.filter(x=>!x.valid&&!x.error).length} invalid replies count as misses. ${result.filter(x=>x.error).length} generation errors.</small>
  <div class=line><button onclick="downloadJSON(bench,'T0P1-evaluation.json')">Export test report</button></div>${bench.temporary?'Saved in memory only.':''}</section>`:''}</article>
- <article><h2>Software checks · ${n}/${tests.length}</h2><p>Runs automatically here. No model needed.</p>${tests.map(x=>'<details><summary>'+(x.pass?'Pass':'Fail')+' · '+esc(x.title)+'</summary><p>'+esc(x.detail)+'</p></details>').join('')}<button class=link onclick="show(5)">Try grouping a file →</button></article></div>
- <section><h2>Inspect the evidence</h2><p>These are small, authored tests of instruction following. Times include prompt handling and generation. A single run cannot establish general superiority, autonomous learning or whole-workspace reorganization.</p><details><summary>What changed between passes?</summary><p>${esc(guidance)}</p><p>Fresh sessions, alternating order. No stored notes or answer key in the prompt. Only the requested letter with optional punctuation earns credit.</p></details>
- ${trials.map(([area,q,a,b,e,why],i)=>`<details><summary>${i+1}. ${area} · ${esc(q)}</summary><p>A · ${esc(a)} &nbsp; B · ${esc(b)}</p><p>Expected ${e}. ${esc(why)}</p>${result.filter(x=>x.i===i).map(r=>'<p>'+(r.guided?'Guided':'Plain')+' · '+esc(r.error||r.raw||'Empty')+' · '+(r.pass?'Correct':'Miss')+' · '+esc(r.ms)+' ms</p>').join('')}</details>`).join('')}</section>`
+ <article><h2>Software checks · ${n}/${tests.length}</h2><p>Runs automatically here. No model needed.</p><details><summary>Review checks and exceptions</summary>${tests.map(x=>'<details><summary>'+(x.pass?'Pass':'Fail')+' · '+esc(x.title)+'</summary><p>'+esc(x.detail)+'</p></details>').join('')}</details><button class=link onclick="show(5)">Try grouping a file →</button></article></div>
+ <details><summary>Inspect all test questions and answers</summary><p>These are small, authored tests of instruction following. Times include prompt handling and generation. A single run cannot establish general superiority, autonomous learning or whole-workspace reorganization.</p><details><summary>What changed between passes?</summary><p>${esc(guidance)}</p><p>Fresh sessions, alternating order. No stored notes or answer key in the prompt. Only the requested letter with optional punctuation earns credit.</p></details>
+ ${trials.map(([area,q,a,b,e,why],i)=>`<details><summary>${i+1}. ${area} · ${esc(q)}</summary><p>A · ${esc(a)} &nbsp; B · ${esc(b)}</p><p>Expected ${e}. ${esc(why)}</p>${result.filter(x=>x.i===i).map(r=>'<p>'+(r.guided?'Guided':'Plain')+' · '+esc(r.error||r.raw||'Empty')+' · '+(r.pass?'Correct':'Miss')+' · '+esc(r.ms)+' ms</p>').join('')}</details>`).join('')}</details>`
 }
