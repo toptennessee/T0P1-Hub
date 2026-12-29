@@ -1,0 +1,22 @@
+const assert=require('node:assert/strict'),E=(()=>{const html=require('node:fs').readFileSync(__dirname+'/index.html','utf8');const source=html.match(/<script>([\s\S]*?)<\/script>/)[1];const m={exports:{}};new Function('module',source)(m);return m.exports})();let count=0;
+function test(name,f){f();count++;console.log('PASS',name)}
+const d=s=>E.parseDate(s),r=(day,amount,row)=>({day:d(day),amount,row,desc:'ETSY'});
+test('quoted CSV with embedded comma, newline, BOM, CRLF',()=>assert.deepEqual(E.parseCSV('\uFEFFDate,Amount,Note\r\n2026-12-01,"1,200.00","a\nb"').rows,[['2026-12-01','1,200.00','a\nb']]));
+test('escaped quotes',()=>assert.equal(E.parseCSV('A,B\n1,"x""y"').rows[0][1],'x"y'));
+test('malformed CSV rejected',()=>assert.throws(()=>E.parseCSV('A,B\n1,"x')));
+test('wrong column count rejected',()=>assert.throws(()=>E.parseCSV('A,B\n1,2,3')));
+test('money exact cents',()=>{assert.equal(E.cents('$1,234.56'),123456);assert.equal(E.cents('(12.05)'),-1205);assert.equal(E.cents('12.005'),null);assert.equal(E.cents('EUR 12.00'),null)});
+test('calendar validation',()=>{assert.equal(d('2026-02-30'),null);assert.equal(d('12/04/2026'),d('2026-12-04'));assert.equal(d('12/04/26'),null)});
+test('weekend elapsed business days',()=>assert.equal(E.businessDistance(d('2026-12-04'),d('2026-12-07')),1));
+test('match after weekend',()=>assert.equal(E.match([r('2026-12-04',10000,2)],[r('2026-12-07',10000,2)],1).matched,10000));
+test('window respected',()=>assert.equal(E.match([r('2026-12-04',10000,2)],[r('2026-12-08',10000,2)],1).reviewCount,1));
+test('no rounding mismatch',()=>assert.equal(E.match([r('2026-12-04',10000,2)],[r('2026-12-04',9999,2)],3).unresolved,10000));
+test('multiple bank candidates ambiguous',()=>assert.equal(E.match([r('2026-12-04',10000,2)],[r('2026-12-04',10000,2),r('2026-12-07',10000,3)]).results[0].status,'Ambiguous match'));
+test('one bank credit cannot match multiple payouts',()=>assert.equal(E.match([r('2026-12-04',10000,2),r('2026-12-04',10000,3)],[r('2026-12-07',10000,2)]).matchedCount,0));
+test('filter and debit exclusion',()=>{let t=E.parseCSV('Date,Amount,Description\n2026-12-01,20,ETSY\n2026-12-01,-10,ETSY\n2026-12-01,50,OTHER');let n=E.normalize(t,{date:0,amount:1,desc:2},{positiveOnly:true,filter:'etsy'});assert.equal(n.records.length,1);assert.equal(n.excluded.length,2)});
+test('negative credit layouts',()=>{let n=E.normalize(E.parseCSV('Date,Amount\n2026-12-01,-20'),{date:0,amount:1},{positiveOnly:true,invert:true});assert.equal(n.records[0].amount,2000)});
+test('invalid data separate',()=>assert.equal(E.normalize(E.parseCSV('Date,Amount\n2026-12-32,20'),{date:0,amount:1}).invalid.length,1));
+test('missing column rejected',()=>assert.throws(()=>E.normalize(E.parseCSV('Date,Amount\n2026-12-01,20'),{date:'',amount:1})));
+test('CSV formula injection prevented',()=>{const x=r('2026-12-01',1000,2);x.desc='=1+2';assert.match(E.exportCSV(E.match([],[x])),/"'=1\+2"/)});
+test('demo totals',()=>{const p=[125000,87050,65000,132785,11000,7725].map((n,i)=>r('2026-12-01',n,i+2));const b=p.slice(0,4);const m=E.match(p,b);assert.equal(m.total,428560);assert.equal(m.matched,409835);assert.equal(m.unresolved,18725)});
+console.log(count+' tests passed.');
