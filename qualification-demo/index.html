@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Request Qualification Lab</title>
+<style>
+:root{color-scheme:light;--ink:#242c2a;--muted:#616c66;--line:#dbdfd8;--paper:#fbfbf8;--canvas:#ecefe9;--accent:#184c3e;--accent-soft:#e2eee8;--alert:#835b18;--alert-bg:#fff4d9;--danger:#933c35;--danger-bg:#fbe6e3;--radius:14px}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--canvas);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input,select,textarea{font:inherit}button,select{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #6c9c87;outline-offset:2px}button:disabled{opacity:.5;cursor:not-allowed}
+header{background:#173c32;color:#f9fcf8;padding:22px clamp(16px,4vw,54px);display:flex;justify-content:space-between;align-items:center;gap:16px}h1{font-size:clamp(1.1rem,2.5vw,1.65rem);line-height:1.2;letter-spacing:-.035em;margin:0}header p{margin:5px 0 0;color:#c2d8cb;font-size:.86rem}.version{font-size:.78rem;white-space:nowrap;border:1px solid #709184;border-radius:999px;padding:5px 10px;color:#d8e9df}
+main{max-width:1460px;margin:auto;padding:24px clamp(12px,3vw,40px) 48px}.toolbar{display:grid;grid-template-columns:1fr 1fr auto;gap:14px;align-items:end;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:18px}.control label,.field label,.raw-label{display:block;font-size:.82rem;font-weight:680;margin-bottom:6px;color:#414c45}select,input,textarea{width:100%;min-width:0;border:1px solid #cbd3cb;background:#fff;color:var(--ink);border-radius:8px;padding:10px 11px;font-size:16px}textarea{resize:vertical;min-height:110px;line-height:1.45}button{border:1px solid var(--line);border-radius:8px;padding:10px 14px;background:var(--paper);color:var(--ink);font-weight:650;white-space:normal}button.primary{background:var(--accent);color:white;border-color:var(--accent)}
+.workspace{display:grid;grid-template-columns:minmax(290px, .88fr) minmax(0,1.65fr);gap:18px;align-items:start}.panel{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 3px 15px #233f2e06}.panel-top{padding:19px 20px;border-bottom:1px solid var(--line)}h2{margin:0;font-size:1.08rem;letter-spacing:-.02em}.sub{color:var(--muted);font-size:.82rem;margin:5px 0 0}.fields{padding:5px 20px 12px}.field{padding:13px 0;border-bottom:1px solid var(--line)}.field:last-child{border-bottom:0}.field-head{display:flex;justify-content:space-between;align-items:center;gap:6px}.field-head label{margin:0 0 6px}.required{font-size:.72rem;color:var(--muted);font-weight:500}.field-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:7px}.field-grid select,.field-grid input{font-size:14px;padding:9px}.unit{color:var(--muted);font-size:.75rem;margin-top:4px}.extra{border:1px solid #ded4b9;background:var(--alert-bg);padding:10px;margin-top:9px;border-radius:8px;color:#6c4b13;font-size:.82rem}.extra b{display:block}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}.actions button{font-size:.76rem;padding:6px 8px;background:#fffaf0}.rule-box{padding:0 20px 18px}details{border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:#f5f7f3}summary{font-size:.84rem;font-weight:680;cursor:pointer}details ul{font-size:.8rem;padding-left:18px;color:var(--muted)}details li+li{margin-top:6px}
+.out-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.badge{border-radius:999px;padding:6px 10px;font-size:.75rem;font-weight:700;background:var(--accent-soft);color:var(--accent)}.badge.review{background:var(--alert-bg);color:var(--alert)}.badge.decline{background:var(--danger-bg);color:var(--danger)}.tabs{display:flex;gap:6px;padding:10px 16px;border-bottom:1px solid var(--line)}.tab{border-color:transparent;flex:1;font-size:.85rem}.tab[aria-selected=true]{color:var(--accent);background:var(--accent-soft);border-color:#c5d9cc}.output-body{padding:18px;min-width:0}.comparison{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:15px;align-items:start}.raw-block{background:#f0f2ee;border:1px solid var(--line);border-radius:10px;padding:14px}.raw-block textarea{background:#fff;min-height:200px}.raw-block p{font-size:.78rem;color:var(--muted);margin:8px 0 0}.brief{border:1px solid var(--line);border-radius:10px;padding:14px;background:white;min-width:0}.brief h3,.code-card h3{font-size:.79rem;font-weight:700;text-transform:uppercase;letter-spacing:.055em;margin:0 0 10px;color:var(--muted)}.brief h3:not(:first-child){margin-top:19px;padding-top:14px;border-top:1px solid var(--line)}.specs{margin:0}.specs div{display:flex;justify-content:space-between;align-items:baseline;gap:9px;padding:7px 0;border-bottom:1px solid #edf0eb;font-size:.83rem}.specs div:last-child{border:0}.specs dt{color:var(--muted);min-width:0}.specs dd{margin:0;text-align:right;font-weight:650;overflow-wrap:anywhere;min-width:0}.open-list,.flag-list{list-style:none;padding:0;margin:0;display:grid;gap:8px}.open-list li,.flag-list li{font-size:.82rem;line-height:1.4;padding:8px 9px;background:#f5f7f3;border-radius:7px;overflow-wrap:anywhere}.flag-list li{background:var(--alert-bg);color:#6c4b13}.flag-list li.decline{background:var(--danger-bg);color:var(--danger)}.open-list .evidence{display:block;color:var(--muted);font-size:.76rem;margin-top:2px}.empty{font-size:.8rem;color:var(--muted);margin:4px 0}.notice{font-size:.77rem;color:var(--muted);margin:15px 0 0}.brief-footer{display:flex;gap:8px;margin-top:14px;align-items:center}.copy-status{font-size:.77rem;color:var(--muted)}.developer{display:grid;grid-template-columns:1fr 1fr;gap:12px}.code-card{min-width:0;background:#f4f6f1;border:1px solid var(--line);border-radius:10px;padding:12px}.code-head{display:flex;justify-content:space-between;align-items:start;gap:5px}.code-head button{padding:5px 8px;font-size:.72rem}pre{margin:7px 0 0;padding:10px;background:#1c2924;color:#e9f0e8;font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;overflow:auto;max-height:640px;border-radius:7px;white-space:pre;tab-size:2}.error{background:var(--danger-bg);color:var(--danger);border-radius:8px;padding:11px;margin:12px 0;font-size:.85rem}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}[hidden]{display:none!important}footer{max-width:1460px;margin:auto;color:var(--muted);font-size:.78rem;padding:0 20px 20px;text-align:center}
+@media(max-width:1050px){.comparison{grid-template-columns:1fr}.raw-block textarea{min-height:110px}.developer{grid-template-columns:1fr}}
+@media(max-width:720px){header{padding:17px 15px}.version{font-size:.7rem}main{padding:12px 11px 26px}.toolbar{grid-template-columns:1fr 1fr;gap:10px;padding:12px}.toolbar button{grid-column:1/-1}.workspace{grid-template-columns:1fr;gap:12px}.panel-top{padding:15px}.fields{padding:4px 15px 10px}.rule-box{padding:0 15px 15px}.output-body{padding:12px}.tabs{padding:8px 12px}.field-grid select,.field-grid input{font-size:16px}.sub{font-size:.8rem}.developer{gap:8px}pre{max-height:420px}.comparison{gap:10px}}
+</style>
+</head>
+<body>
+<header><div><h1>Request Qualification Lab</h1><p>One engine. Three service workflows.</p></div><span class="version">Prototype v0.1</span></header>
+<main>
+<section class="toolbar" aria-label="Demo setup">
+<div class="control"><label for="industry">Industry</label><select id="industry"></select></div>
+<div class="control"><label for="preset">Scenario</label><select id="preset"><option value="vague">Vague estimate</option><option value="conflict">Contradictory rush job</option><option value="clean">Clean inquiry</option><option value="blank">Blank / manual</option></select></div>
+<button id="reset">Reset scenario</button>
+</section>
+<div id="error" class="error" role="alert" hidden></div>
+<div class="workspace">
+<section class="panel" aria-labelledby="input-heading">
+<div class="panel-top"><h2 id="input-heading">Client specifications</h2><p class="sub">Choose a provenance status, then edit the value. Raw text is not parsed.</p></div>
+<div class="fields" id="fields"></div>
+<div class="rule-box"><details><summary>Illustrative provider rules</summary><ul id="rules"></ul></details></div>
+</section>
+<section class="panel" aria-labelledby="output-heading">
+<div class="panel-top out-top"><div><h2 id="output-heading">Qualified request</h2><p class="sub">Recommendations only · not a quote or booking</p></div><span id="outcome" class="badge" role="status">Loading</span></div>
+<div class="tabs" role="tablist" aria-label="Output format"><button class="tab" role="tab" id="provider-tab" aria-selected="true" aria-controls="provider" data-view="provider">Provider brief</button><button class="tab" role="tab" id="developer-tab" aria-selected="false" aria-controls="developer" data-view="developer" tabindex="-1">Developer payload</button></div>
+<div class="output-body" id="provider" role="tabpanel" aria-labelledby="provider-tab">
+<div class="comparison"><section class="raw-block"><label class="raw-label" for="raw">Raw inquiry</label><textarea id="raw" placeholder="Enter the client’s original message"></textarea><p>Original message is retained unchanged. Edit specifications separately.</p></section>
+<section class="brief" aria-label="Qualified brief"><h3>Confirmed declarations</h3><dl id="confirmed" class="specs"></dl><p id="confirmed-empty" class="empty" hidden>No confirmed declarations.</p><h3>Unresolved / estimated</h3><ul id="unresolved" class="open-list"></ul><p id="unresolved-empty" class="empty" hidden>Nothing unresolved.</p><h3>Boundary &amp; conflict flags</h3><ul id="flags" class="flag-list"></ul><p id="flags-empty" class="empty" hidden>No flags.</p><p class="notice">Client confirmations are not independently verified. Rules are example provider policies, not actual business requirements.</p></section></div>
+<div class="brief-footer"><button class="primary" id="copy-brief">Copy brief</button><span id="copy-status" class="copy-status" role="status"></span></div>
+</div>
+<div class="output-body" id="developer" role="tabpanel" aria-labelledby="developer-tab" hidden>
+<div class="developer"><section class="code-card"><div class="code-head"><h3>Structured JSON</h3><button id="copy-json">Copy JSON</button></div><pre id="payload" tabindex="0"></pre></section><section class="code-card"><div class="code-head"><h3>Adapter config</h3><button id="copy-adapter">Copy config</button></div><pre id="config" tabindex="0"></pre></section></div>
+<p class="notice">The payload is produced by the same unmodified engine for every industry. Webhook and embedding are not implemented.</p>
+<span class="copy-status" id="dev-status" role="status"></span>
+</div>
+</section>
+</div>
+</main>
+<footer>Offline-style static prototype · synthetic scenarios · no data sent or stored by the app</footer>
+<script type="module">
+// Pure, deterministic request qualification. No DOM, network, IO or authorization.
+const statuses = new Set(['confirmed', 'estimated', 'example', 'undecided', 'suggested']);
+const sources = new Set(['client', 'provider', 'inference', 'example', 'import']);
+const operators = new Set(['eq', 'ne', 'lt', 'lte', 'gt', 'gte', 'in']);
+const clone = v => structuredClone(v);
+const fail = message => { throw new TypeError(message); };
+const obj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+const nonempty = v => typeof v === 'string' && v.trim().length > 0;
+const same = (a, b) => Object.is(a, b);
+function validValue(field, value) {
+  if (field.type === 'number') return typeof value === 'number' && Number.isFinite(value) &&
+    (field.min === undefined || value >= field.min) && (field.max === undefined || value <= field.max);
+  if (field.type === 'enum') return field.options.includes(value);
+  if (field.type === 'text') return nonempty(value);
+  if (field.type === 'boolean') return typeof value === 'boolean';
+  return false;
+}
+function checkAdapter(a) {
+  if (!obj(a) || !nonempty(a.id) || !nonempty(a.version) ||
+      !obj(a.fields) || !Object.keys(a.fields).length || !Array.isArray(a.rules) || (a.referenceTags !== undefined &&
+      (!Array.isArray(a.referenceTags) || !a.referenceTags.every(nonempty))))
+    fail('Invalid adapter');
+  for (const [id, f] of Object.entries(a.fields)) {
+    if (!nonempty(id) || !obj(f) || !nonempty(f.label) ||
+      !['number','enum','text','boolean'].includes(f.type) || typeof f.required !== 'boolean' ||
+      (f.unit !== undefined && (f.type !== 'number' || !nonempty(f.unit))) ||
+      (f.type === 'enum' && (!Array.isArray(f.options) || !f.options.length ||
+        f.options.some(v => !nonempty(v)) || new Set(f.options).size !== f.options.length)) ||
+      (f.min !== undefined && (f.type !== 'number' || !Number.isFinite(f.min))) ||
+      (f.max !== undefined && (f.type !== 'number' || !Number.isFinite(f.max))) ||
+      (f.min !== undefined && f.max !== undefined && f.min > f.max))
+      fail('Invalid field: ' + id);
+  }
+  const ids = new Set();
+  for (const r of a.rules) {
+    if (!obj(r) || !nonempty(r.id) || ids.has(r.id) ||
+      !['conflict','boundary'].includes(r.kind) || !['flag','decline'].includes(r.action) ||
+      (r.kind === 'conflict' && r.action !== 'flag') || !nonempty(r.message) ||
+      !Array.isArray(r.all) || !r.all.length) fail('Invalid rule');
+    ids.add(r.id);
+    for (const c of r.all) {
+      if (!obj(c) || !Object.hasOwn(a.fields, c.field) || !operators.has(c.op)) fail('Invalid condition');
+      const f = a.fields[c.field];
+      if (['lt','lte','gt','gte'].includes(c.op) && f.type !== 'number') fail('Numeric comparison on non-number');
+      if (c.op === 'in' ? (!Array.isArray(c.value) || !c.value.length || !c.value.every(v => validValue(f,v))) : !validValue(f,c.value))
+        fail('Invalid condition value: ' + r.id);
+    }
+  }
+}
+function checkRecords(adapter, request) {
+  if (!obj(request) || typeof request.raw !== 'string' || !Array.isArray(request.records) ||
+    (request.references !== undefined && !Array.isArray(request.references))) fail('Invalid request');
+  const seen = new Map(), superseded = new Set();
+  for (const r of request.records) {
+    if (!obj(r) || !nonempty(r.id) || seen.has(r.id) || !nonempty(r.field) ||
+      !statuses.has(r.status) || !sources.has(r.source) || !nonempty(r.evidence) ||
+      (!Object.hasOwn(adapter.fields, r.field))) fail('Invalid observation: ' + String(r?.id));
+    const f = adapter.fields[r.field];
+    if (r.status === 'undecided' ? r.value !== null : !validValue(f, r.value)) fail('Invalid value: ' + r.id);
+    if ((r.unit ?? null) !== (f.unit ?? null)) fail('Unsupported or missing unit: ' + r.id);
+    if (r.status === 'confirmed' && !['client','provider'].includes(r.source)) fail('Confirmation requires explicit actor: ' + r.id);
+    if (r.source === 'inference' && r.status !== 'suggested') fail('Inference must remain suggested: ' + r.id);
+    if (r.source === 'example' && r.status !== 'example') fail('Example must remain example: ' + r.id);
+    if (r.confirms !== undefined) {
+      const prior = seen.get(r.confirms);
+      if (r.status !== 'confirmed' || !prior || superseded.has(prior.id) || prior.field !== r.field ||
+        !['suggested','estimated','example'].includes(prior.status) || !same(prior.value,r.value))
+        fail('Invalid explicit confirmation: ' + r.id);
+      superseded.add(prior.id);
+    }
+    if (r.dismisses !== undefined) {
+      const prior = seen.get(r.dismisses);
+      if (!prior || prior.field !== r.field || superseded.has(prior.id) ||
+          !['suggested','estimated','example'].includes(prior.status) ||
+          r.status !== 'confirmed' ||
+          !(prior.source === r.source || ['inference','example'].includes(prior.source)))
+        fail('Invalid dismissal: ' + r.id);
+      superseded.add(prior.id);
+    }
+    if (r.supersedes !== undefined) {
+      const prior = seen.get(r.supersedes);
+      if (!prior || prior.field !== r.field || superseded.has(prior.id) ||
+        r.source !== prior.source || !['client','provider'].includes(r.source) ||
+        r.status !== 'confirmed') fail('Invalid correction: ' + r.id);
+      superseded.add(prior.id);
+    }
+    seen.set(r.id, r);
+  }
+  if (request.references) for (const ref of request.references) {
+    if (!obj(ref) || !nonempty(ref.id) || !Array.isArray(ref.tags) ||
+        !ref.tags.every(tag => typeof tag === 'string' && (adapter.referenceTags ?? []).includes(tag)))
+      fail('Invalid reference');
+  }
+  return superseded;
+}
+function compare(v, op, expected) {
+  switch(op) {
+    case 'eq': return same(v, expected);
+    case 'ne': return !same(v, expected);
+    case 'lt': return v < expected;
+    case 'lte': return v <= expected;
+    case 'gt': return v > expected;
+    case 'gte': return v >= expected;
+    case 'in': return expected.includes(v);
+  }
+}
+export function qualify(adapter, request) {
+  checkAdapter(adapter);
+  const superseded = checkRecords(adapter, request);
+  const confirmed = [], unresolved = [], byField = new Map();
+  const active = request.records.filter(r => !superseded.has(r.id));
+  for (const [id, field] of Object.entries(adapter.fields)) {
+    const records = active.filter(r => r.field === id);
+    const declarations = records.filter(r => r.status === 'confirmed');
+    const distinct = [...new Set(declarations.map(r => r.value))];
+    const contrary = distinct.length === 1 && records.some(r => !['confirmed','undecided','example'].includes(r.status) && !same(r.value, distinct[0]));
+    if (distinct.length === 1 && !contrary) {
+      const item = {field:id, label:field.label, value:distinct[0], unit:field.unit ?? null,
+        recordIds:declarations.map(r => r.id)};
+      confirmed.push(item); byField.set(id,item);
+    }
+    if (distinct.length > 1 || contrary) {
+      unresolved.push({field:id, label:field.label, reason:'conflicting declarations or evidence', recordIds:records.map(r=>r.id)});
+    } else if (!distinct.length && (field.required || records.length)) {
+      unresolved.push({field:id,label:field.label,reason:records.length?'not explicitly confirmed':'missing required value',recordIds:records.map(r=>r.id)});
+    }
+  }
+  const findings = [];
+  for (const rule of adapter.rules) {
+    const states = rule.all.map(c => byField.has(c.field) ? compare(byField.get(c.field).value,c.op,c.value) : null);
+    if (states.some(v => v === false)) continue;
+    const certain = states.every(v=>v === true);
+    findings.push({id:rule.id,kind:rule.kind,action:certain?rule.action:'flag',
+      standing:certain?'matched':'unresolved',message:rule.message,
+      fields:rule.all.map(c=>c.field)});
+  }
+  const outcome = findings.some(f=>f.action==='decline') ? 'decline' :
+    unresolved.length || findings.length ? 'review' : 'accept';
+  return {adapter:{id:adapter.id,version:adapter.version},raw:request.raw,
+    confirmed,unresolved,findings,outcome,
+    records:clone(request.records),superseded:[...superseded],references:clone(request.references ?? []),
+    notice:'Qualification recommendation only; not a quote, booking, verification or authorization.'};
+}
+export function compileText(result) {
+  const lines = ['Request qualification: '+result.outcome, '', 'Original request: '+result.raw,
+    '', 'Confirmed declarations (not independently verified):'];
+  for (const f of result.confirmed) lines.push('- '+f.label+': '+f.value+(f.unit?' '+f.unit:''));
+  if (!result.confirmed.length) lines.push('- None');
+  lines.push('', 'Open questions:');
+  for (const q of result.unresolved) {
+    const supporting = result.records.filter(r=>q.recordIds.includes(r.id))
+      .map(r=>r.status+' '+String(r.value ?? 'open')+(r.unit?' '+r.unit:'')+' — '+r.evidence);
+    lines.push('- '+q.label+': '+q.reason+(supporting.length?' ('+supporting.join('; ')+')':''));
+  }
+  for (const f of result.findings) lines.push('- '+f.message+' ['+f.standing+'; '+f.action+']');
+  if (!result.unresolved.length && !result.findings.length) lines.push('- None');
+  if (result.references.length) {
+    lines.push('', 'Reference intent:');
+    for (const r of result.references) lines.push('- '+r.id+': '+r.tags.join(', '));
+  }
+  lines.push('',result.notice);
+  return lines.join('\n');
+}
+
+
+
+const $=id=>document.getElementById(id);
+const industryNames={tattooing:'Tattooing',cabinetry:'Cabinetry',floristry:'Event floristry'};
+const states=[
+ ['confirmed','Confirmed'],['estimated','Estimated'],['example','Example'],
+ ['suggested','Suggested'],['undecided','Undecided']
+];
+const stateSource={confirmed:'client',estimated:'client',example:'example',suggested:'inference',undecided:'client'};
+const scenarios={
+ tattooing:{
+  vague:{raw:'I want something detailed in black and grey, maybe two inches? I have around $250. There’s an old tattoo there.',fields:{size:[2,'suggested'],budget:[250,'estimated'],palette:'black_gray',cover:true,detail:'complex',days:[7,'example'],placement:null}},
+  conflict:{raw:'Can you do a detailed color piece over an old tattoo this week? I can spend $250. I selected black and grey below.',fields:{size:1.5,budget:250,palette:'black_gray',cover:true,detail:'complex',days:3,placement:'arm'},extra:{palette:'color'}},
+  clean:{raw:'A simple four-inch black and grey design on my arm, no existing work. Maximum $700; three weeks or later works.',fields:{size:4,budget:700,palette:'black_gray',cover:false,detail:'simple',days:21,placement:'arm'}}
+ },
+ cabinetry:{
+  vague:{raw:'I need a cabinet, roughly 36 inches wide, maybe stained. Around $2,000? Not sure about installation yet.',fields:{width:[36,'estimated'],budget:[2000,'estimated'],finish:['stain','suggested'],install:null,material:'wood',days:[30,'example'],scope:'single'}},
+  conflict:{raw:'I need a lacquer cabinet delivered in a week. I think I have 18 inches of wall space, but the plan says 36. I also want installation.',fields:{width:36,budget:1200,finish:'lacquer',install:true,material:'wood',days:7,scope:'room'},extra:{width:18}},
+  clean:{raw:'A single 36-inch wooden cabinet with stained finish. Supply only, maximum $3,000, delivery in 30 days.',fields:{width:36,budget:3000,finish:'stain',install:false,material:'wood',days:30,scope:'single'}}
+ },
+ floristry:{
+  vague:{raw:'Flowers for our wedding, around 80 guests. Neutral colors maybe, possibly $800; still figuring out the arrangements.',fields:{guests:[80,'estimated'],budget:[800,'estimated'],palette:['neutral','suggested'],install:null,scope:null,days:30,flowers:['seasonal','example']}},
+  conflict:{raw:'We need full event flowers and very specific blooms in a week. I said $800 in my message, but selected $1,500. Please install on site.',fields:{guests:120,budget:1500,palette:'neutral',install:true,scope:'full_event',days:7,flowers:'specific'},extra:{budget:800}},
+  clean:{raw:'Seasonal neutral flowers for a full event of 60 guests. Pickup only, maximum $2,000, event in 30 days.',fields:{guests:60,budget:2000,palette:'neutral',install:false,scope:'full_event',days:30,flowers:'seasonal'}}
+ }
+};
+let adapters,adapter,draft,alternate,resolutions,latest,rawText='';
+function element(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
+function pretty(value){return typeof value==='boolean'?(value?'Yes':'No'):String(value??'').replaceAll('_',' ');}
+function showValue(value,unit){return pretty(value)+(unit?' '+unit:'');}
+function option(select,value,label){const o=element('option',label);o.value=value;select.append(o);}
+function load(){
+ adapter=adapters[$('industry').value]; const key=$('preset').value;
+ const scenario=key==='blank'?{raw:'',fields:{}}:scenarios[adapter.id][key];
+ draft={};alternate=scenario.extra??{};resolutions={};rawText=scenario.raw;
+ for(const [id,field] of Object.entries(adapter.fields)){
+  const v=scenario.fields[id];
+  const [value,status]=Array.isArray(v)?v:[v??null,v==null?'undecided':'confirmed'];
+  draft[id]={value,status,evidence:status==='confirmed'?'Synthetic explicit client selection':status==='suggested'?'Synthetic interpretation of written inquiry':status==='estimated'?'Approximate client value':status==='example'?'Illustrative starter value':'Client left open'};
+ }
+ $('raw').value=rawText;renderFields();renderRules();render();
+}
+function renderFields(){
+ const root=$('fields');root.replaceChildren();
+ for(const [id,f] of Object.entries(adapter.fields)){
+  const d=draft[id];const row=element('div',undefined,'field'); const head=element('div',undefined,'field-head');
+  const label=element('label',f.label);label.htmlFor='field-'+id;head.append(label);
+  if(f.required)head.append(element('span','Required','required'));
+  row.append(head);const grid=element('div',undefined,'field-grid');
+  let input;
+  if(f.type==='enum'||f.type==='boolean'){
+   input=element('select');option(input,'','Not specified');
+   if(f.type==='boolean'){option(input,'true','Yes');option(input,'false','No');}
+   else for(const val of f.options)option(input,val,pretty(val));
+   input.value=d.value===null?'':String(d.value);
+  }else{input=element('input');input.type=f.type==='number'?'number':'text';if(f.type==='number'){input.step='any';input.inputMode='decimal';if(f.min!==undefined)input.min=f.min;if(f.max!==undefined)input.max=f.max;}input.value=d.value??'';input.placeholder='Enter value';}
+  input.id='field-'+id;input.dataset.field=id;
+  const status=element('select');status.id='status-'+id;status.setAttribute('aria-label',f.label+' provenance');
+  for(const [v,t] of states)option(status,v,t);status.value=d.status;
+  input.disabled=d.status==='undecided';
+  input.addEventListener('input',()=>{
+   delete resolutions[id];
+   if(input.validity.badInput){d.invalid=true;}else{d.invalid=false;d.value=input.value===''?null:f.type==='number'?input.valueAsNumber:f.type==='boolean'?input.value==='true':input.value;}
+   d.evidence=d.status==='confirmed'?'Explicit demo client selection':'Edited '+d.status+' value';
+   refreshExtra(id,row);render();
+  });
+  status.addEventListener('change',()=>{
+   const oldStatus=d.status;
+   delete resolutions[id];
+   // Preserve a prior tentative value when explicitly confirming it in this draft.
+   d.confirmedFrom=status.value==='confirmed'&&['suggested','estimated','example'].includes(oldStatus)&&d.value!==null?{status:oldStatus,value:d.value,evidence:d.evidence}:null;
+   d.status=status.value;d.evidence=d.status==='confirmed'?'Explicitly marked confirmed in demo':'Selected '+d.status+' in demo';
+   input.disabled=d.status==='undecided';refreshExtra(id,row);render();
+  });
+  grid.append(input,status);row.append(grid);if(f.unit)row.append(element('div','Unit: '+f.unit,'unit'));
+  root.append(row);refreshExtra(id,row);
+ }
+}
+function refreshExtra(id,row){
+ row.querySelector('.extra')?.remove();
+ if(!Object.hasOwn(alternate,id))return;
+ const d=draft[id],f=adapter.fields[id],box=element('div',undefined,'extra');
+ box.append(element('b','Additional unconfirmed evidence'),element('span','Written inquiry suggests: '+showValue(alternate[id],f.unit)));
+ if(resolutions[id]){box.append(element('div',resolutions[id]==='keep'?'Explicitly dismissed; observation retained.':'Explicitly accepted; preceding declaration retained.'));const undo=element('button','Undo resolution');undo.addEventListener('click',()=>{delete resolutions[id];refreshExtra(id,row);render();});box.append(undo);}
+ else if(d.status==='confirmed'&&d.value!==null){
+  const buttons=element('div',undefined,'actions');for(const [v,t] of [['keep','Keep selected'],['use','Accept suggestion']]){const btn=element('button',t);btn.addEventListener('click',()=>{resolutions[id]=v;refreshExtra(id,row);render();});buttons.append(btn);}box.append(buttons);
+ }
+ row.append(box);
+}
+function record(id,field,value,status,evidence,extra={}){
+ const f=adapter.fields[field];return {id,field,value,status,source:stateSource[status],evidence,...(f.unit?{unit:f.unit}:{}),...extra};
+}
+function request(){
+ const records=[];
+ for(const [id,d] of Object.entries(draft)){
+  if(d.invalid)throw Error('Enter a valid number for '+adapter.fields[id].label+'.');
+  // A missing draft value is undecided, never a confirmed empty value.
+  const status=d.value===null?'undecided':d.status;
+  const value=status==='undecided'?null:d.value;
+  let links={};
+  if(status==='confirmed'&&d.confirmedFrom&&Object.is(d.confirmedFrom.value,value)){
+   const prior=d.confirmedFrom;records.push(record(id+'-prior',id,prior.value,prior.status,prior.evidence));links={confirms:id+'-prior'};
+  }
+  records.push(record(id,id,value,status,d.evidence,links));
+  if(Object.hasOwn(alternate,id)){
+   const eid=id+'-extra';records.push(record(eid,id,alternate[id],'suggested','Synthetic conflicting phrase in original inquiry'));
+   if(resolutions[id]==='keep')records.push(record(id+'-resolution',id,value,'confirmed','Demo client explicitly kept selected value',{dismisses:eid}));
+   if(resolutions[id]==='use')records.push(record(id+'-resolution',id,alternate[id],'confirmed','Demo client explicitly accepted suggested value',{confirms:eid,supersedes:id}));
+  }
+ }
+ return {raw:rawText,records,references:[]};
+}
+function renderRules(){
+ $('rules').replaceChildren(...adapter.rules.map(r=>element('li',r.message)));
+ $('config').textContent=JSON.stringify(adapter,null,2);
+}
+function render(){
+ try{
+  latest=qualify(adapter,request());
+  $('error').hidden=true;
+ }catch(error){
+  latest=null;$('error').textContent=error.message;$('error').hidden=false;
+ }
+ for(const id of ['copy-brief','copy-json'])$(id).disabled=!latest;
+ if(!latest){
+  $('outcome').textContent='Check input';$('outcome').className='badge review';
+  $('confirmed').replaceChildren();$('unresolved').replaceChildren();$('flags').replaceChildren();
+  for(const id of ['confirmed-empty','unresolved-empty','flags-empty']){$(id).hidden=false;$(id).textContent='Output paused until input is valid.';}
+  $('payload').textContent='Output paused until input is valid.';return;
+ }
+ const titles={accept:'Ready for review',review:'Needs clarification',decline:'Outside example policy'};
+ $('outcome').className='badge '+latest.outcome;$('outcome').textContent=titles[latest.outcome];
+ const list=$('confirmed');list.replaceChildren();
+ for(const c of latest.confirmed){const div=element('div');div.append(element('dt',c.label),element('dd',showValue(c.value,c.unit)));list.append(div);}
+ $('confirmed-empty').textContent='No confirmed declarations.';$('confirmed-empty').hidden=latest.confirmed.length>0;
+ const unresolved=$('unresolved');unresolved.replaceChildren();
+ for(const q of latest.unresolved){const li=element('li');li.append(element('strong',q.label),element('span',q.reason,'evidence'));
+  for(const rec of latest.records.filter(r=>q.recordIds.includes(r.id))){li.append(element('span',rec.status+' · '+showValue(rec.value??'Open',rec.unit)+' · '+rec.evidence,'evidence'));}
+  unresolved.append(li);
+ }
+ $('unresolved-empty').textContent='Nothing unresolved.';$('unresolved-empty').hidden=latest.unresolved.length>0;
+ const flags=$('flags');flags.replaceChildren();
+ for(const f of latest.findings){const li=element('li',f.message+(f.standing==='unresolved'?' (requires confirmation)':''),f.action==='decline'?'decline':'');flags.append(li);}
+ $('flags-empty').textContent='No flags.';$('flags-empty').hidden=latest.findings.length>0;
+ $('payload').textContent=JSON.stringify(latest,null,2);
+}
+function setTab(view){
+ for(const btn of document.querySelectorAll('[role=tab]')){const on=btn.dataset.view===view;btn.setAttribute('aria-selected',String(on));btn.tabIndex=on?0:-1;}
+ $('provider').hidden=view!=='provider';$('developer').hidden=view!=='developer';
+}
+async function copy(text,status){
+ try{await navigator.clipboard.writeText(text);$(status).textContent='Copied.';}
+ catch{const temp=element('textarea');temp.value=text;temp.setAttribute('aria-label','Copy text');temp.style.position='fixed';temp.style.left='-9999px';document.body.append(temp);temp.select();let ok=false;try{ok=document.execCommand('copy');}catch{}temp.remove();$(status).textContent=ok?'Copied.':'Copy unavailable in this browser. Select and copy the displayed text.';}
+}
+async function init(){
+ try{adapters={"tattooing":{"id":"tattooing","version":"0.1.0","fields":{"size":{"label":"Width","type":"number","unit":"in","min":0.1,"required":true},"budget":{"label":"Maximum project budget","type":"number","unit":"USD","min":0,"required":true},"palette":{"label":"Palette","type":"enum","options":["black_gray","color"],"required":true},"cover":{"label":"Existing work to cover","type":"boolean","required":true},"detail":{"label":"Detail","type":"enum","options":["simple","complex"],"required":true},"days":{"label":"Days until requested date","type":"number","unit":"days","min":1,"required":true},"placement":{"label":"Placement","type":"enum","options":["arm","leg","torso","hand","face"],"required":true}},"rules":[{"id":"detail_size","kind":"conflict","action":"flag","message":"Confirm detail at requested width.","all":[{"field":"size","op":"lt","value":2},{"field":"detail","op":"eq","value":"complex"}]},{"id":"cover_budget","kind":"conflict","action":"flag","message":"Discuss coverage scope and budget.","all":[{"field":"cover","op":"eq","value":true},{"field":"budget","op":"lt","value":300}]},{"id":"cover_timing","kind":"conflict","action":"flag","message":"Confirm consultation and lead time.","all":[{"field":"cover","op":"eq","value":true},{"field":"days","op":"lt","value":7}]},{"id":"palette_policy","kind":"boundary","action":"decline","message":"Illustrative provider: color work not offered.","all":[{"field":"palette","op":"eq","value":"color"}]},{"id":"placement_policy","kind":"boundary","action":"decline","message":"Illustrative provider: face placement not offered.","all":[{"field":"placement","op":"eq","value":"face"}]},{"id":"minimum_policy","kind":"boundary","action":"decline","message":"Illustrative provider: project budget below minimum.","all":[{"field":"budget","op":"lt","value":100}]}],"referenceTags":["placement","composition","style","existing work"]},"cabinetry":{"id":"cabinetry","version":"0.1.0","fields":{"width":{"label":"Width","type":"number","unit":"in","min":0.1,"required":true},"budget":{"label":"Maximum project budget","type":"number","unit":"USD","min":0,"required":true},"finish":{"label":"Finish","type":"enum","options":["paint","stain","lacquer"],"required":true},"install":{"label":"Installation requested","type":"boolean","required":true},"material":{"label":"Material","type":"enum","options":["wood","laminate","metal"],"required":true},"days":{"label":"Days until requested delivery","type":"number","unit":"days","min":1,"required":true},"scope":{"label":"Scope","type":"enum","options":["single","room"],"required":true}},"rules":[{"id":"finish_timing","kind":"conflict","action":"flag","message":"Confirm finish curing and delivery timeline.","all":[{"field":"finish","op":"eq","value":"lacquer"},{"field":"days","op":"lt","value":14}]},{"id":"scope_budget","kind":"conflict","action":"flag","message":"Discuss scope and budget.","all":[{"field":"scope","op":"eq","value":"room"},{"field":"budget","op":"lt","value":1500}]},{"id":"width_scope","kind":"conflict","action":"flag","message":"Confirm whether width is per item or entire room.","all":[{"field":"width","op":"lt","value":24},{"field":"scope","op":"eq","value":"room"}]},{"id":"material_policy","kind":"boundary","action":"decline","message":"Illustrative provider: metal fabrication not offered.","all":[{"field":"material","op":"eq","value":"metal"}]},{"id":"install_policy","kind":"boundary","action":"decline","message":"Illustrative provider: supply-only service.","all":[{"field":"install","op":"eq","value":true}]},{"id":"minimum_policy","kind":"boundary","action":"decline","message":"Illustrative provider: project budget below minimum.","all":[{"field":"budget","op":"lt","value":500}]}],"referenceTags":["layout","finish","hardware","existing space"]},"floristry":{"id":"floristry","version":"0.1.0","fields":{"guests":{"label":"Estimated guest count","type":"number","unit":"people","min":1,"required":true},"budget":{"label":"Maximum event budget","type":"number","unit":"USD","min":0,"required":true},"palette":{"label":"Palette","type":"enum","options":["neutral","bright","mixed"],"required":true},"install":{"label":"On-site installation requested","type":"boolean","required":true},"scope":{"label":"Scope","type":"enum","options":["bouquets","full_event"],"required":true},"days":{"label":"Days until event","type":"number","unit":"days","min":1,"required":true},"flowers":{"label":"Flower preference","type":"enum","options":["seasonal","specific","artificial"],"required":true}},"rules":[{"id":"scope_budget","kind":"conflict","action":"flag","message":"Discuss floral scope and budget.","all":[{"field":"scope","op":"eq","value":"full_event"},{"field":"budget","op":"lt","value":1000}]},{"id":"scope_guests","kind":"conflict","action":"flag","message":"Confirm whether scope covers the guest-facing arrangements.","all":[{"field":"scope","op":"eq","value":"bouquets"},{"field":"guests","op":"gt","value":100}]},{"id":"flower_timing","kind":"conflict","action":"flag","message":"Confirm sourcing and availability.","all":[{"field":"flowers","op":"eq","value":"specific"},{"field":"days","op":"lt","value":14}]},{"id":"flower_policy","kind":"boundary","action":"decline","message":"Illustrative provider: artificial florals not offered.","all":[{"field":"flowers","op":"eq","value":"artificial"}]},{"id":"installation_policy","kind":"boundary","action":"decline","message":"Illustrative provider: pickup-only service.","all":[{"field":"install","op":"eq","value":true}]},{"id":"minimum_policy","kind":"boundary","action":"decline","message":"Illustrative provider: project budget below minimum.","all":[{"field":"budget","op":"lt","value":150}]}],"referenceTags":["palette","composition","venue","reference style"]}};
+ for(const [id,name] of Object.entries(industryNames))option($('industry'),id,name);
+ $('industry').addEventListener('change',load);$('preset').addEventListener('change',load);$('reset').addEventListener('click',load);
+ $('raw').addEventListener('input',()=>{rawText=$('raw').value;render();});
+ for(const tab of document.querySelectorAll('[role=tab]')){tab.addEventListener('click',()=>setTab(tab.dataset.view));tab.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const other=e.key==='Home'?'provider':e.key==='End'?'developer':tab.dataset.view==='provider'?'developer':'provider';setTab(other);$(other+'-tab').focus();}});}
+ $('copy-brief').addEventListener('click',()=>{if(latest)copy(compileText(latest),'copy-status');});
+ $('copy-json').addEventListener('click',()=>{if(latest)copy(JSON.stringify(latest,null,2),'dev-status');});
+ $('copy-adapter').addEventListener('click',()=>copy(JSON.stringify(adapter,null,2),'dev-status'));
+ load();
+ }catch(error){$('error').hidden=false;$('error').textContent=error.message+' Serve this folder over HTTP; opening index.html directly may block module loading.';$('outcome').textContent='Unavailable';}
+}
+init();
+
+</script>
+</body></html>
