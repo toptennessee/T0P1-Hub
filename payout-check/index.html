@@ -1,0 +1,177 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Check Etsy payout CSVs against bank deposits locally on your device. Find candidate matches and review unmatched records."><title>Payout Check — Etsy deposit verification</title><style>:root{font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#142c2a;background:#f3f7f5;line-height:1.5;--green:#126e57;--border:#d4e1db;--muted:#5b6d67}*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button,a,select{touch-action:manipulation}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.50}a{color:var(--green);text-decoration:none;font-weight:650}a:hover{text-decoration:underline}button:focus-visible,a:focus-visible,select:focus-visible,label.drop:focus-visible{outline:3px solid #6ac3a5;outline-offset:3px}.top{background:white;border-bottom:1px solid var(--border)}.top-inner{max-width:1050px;padding:17px 24px;display:flex;align-items:center;justify-content:space-between;margin:auto}.brand{display:flex;align-items:center;gap:9px;color:#163f34;font-weight:800;font-size:21px;letter-spacing:-.8px}.brand span:not(.brand-mark){margin-left:-8px;color:#4d7266;font-weight:650}.brand-mark{display:grid;place-items:center;width:34px;height:34px;background:#146953;color:white;border-radius:10px}.brand-mark svg{width:22px}.privacy{display:flex;align-items:center;gap:6px;font-size:13px;color:#496b5c;font-weight:650}.privacy svg{width:18px;height:18px}main{max-width:1000px;margin:auto;padding:0 24px 45px}.intro{padding:54px 0 34px}.eyebrow{font-size:12px;font-weight:800;letter-spacing:1.6px;color:#2b8168}.intro h1{font-size:clamp(38px,6.6vw,65px);line-height:1.02;letter-spacing:-.055em;margin:14px 0;color:#143a30}.intro p{font-size:18px;max-width:575px;color:var(--muted);margin:16px 0 24px}.intro-actions{display:flex;gap:17px;align-items:center;flex-wrap:wrap}.secondary,.primary{border:1px solid var(--border);border-radius:10px;background:white;color:#245b49;font-weight:720;padding:10px 17px;min-height:44px}.secondary:hover{background:#e9f4ee}.primary{width:100%;background:var(--green);color:white;border:0;margin-top:16px;padding:14px}.primary:not(:disabled):hover{background:#095740}.workspace,.results{background:white;border:1px solid var(--border);padding:25px;border-radius:20px;box-shadow:0 12px 35px #2043330a;margin-bottom:24px}.section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:19px}.section-heading h2,.how h2{font-size:24px;line-height:1.15;letter-spacing:-.6px;margin:0}.section-heading p{margin:6px 0 0;color:var(--muted);font-size:15px}.text-button{border:0;background:transparent;color:var(--green);font-weight:650;padding:10px;white-space:nowrap}.uploads{display:grid;grid-template-columns:1fr 1fr;gap:16px}.upload-card{border:1px solid var(--border);border-radius:13px;padding:15px;min-width:0}.upload-head{display:flex;align-items:center;gap:11px;margin-bottom:14px}.file-icon{display:grid;place-items:center;width:40px;height:40px;flex-shrink:0;border-radius:11px;font-weight:800;font-size:22px}.etsy{background:#fff1e5;color:#b65925}.bank{background:#e1f0e7;color:#19694f}.upload-head h3{font-size:16px;margin:0;line-height:1.2}.upload-head p{font-size:13px;color:var(--muted);margin:4px 0 0}.drop{min-height:123px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;border:1.5px dashed #9ebcae;background:#f8fbf9;border-radius:10px;cursor:pointer;padding:13px;text-align:center;overflow-wrap:anywhere}.drop:hover,.drop.dragging{background:#e3f2e8;border-color:var(--green)}.drop.loaded{background:#e9f4ee}.drop input{position:absolute;opacity:0;width:1px;height:1px}.upload-icon{font-size:25px;line-height:1;color:#458b71}.drop strong{font-size:15px;color:#215c48}.drop small{color:var(--muted)}.mapping{margin-top:14px;display:grid;gap:8px}.mapping[hidden],[hidden]{display:none!important}.mapping label,.settings label{color:#395d4f;font-size:14px;font-weight:650;display:grid;gap:4px}.mapping select,.mapping input[type=text],select{width:100%;min-width:0;background:#fff;color:#263e34;border:1px solid #baccbf;border-radius:8px;padding:9px;min-height:42px}.mapping .check{display:flex;align-items:center;gap:7px;font-weight:500}.settings{margin-top:17px;display:grid;grid-template-columns:205px 1fr;gap:18px;align-items:end}.settings p,.quiet{font-size:13px;color:var(--muted);margin:8px 0 0}.settings p{padding-bottom:6px}.quiet{text-align:center}.notice,.quality{padding:11px 13px;border-radius:9px;background:#fff5dc;color:#755015;font-size:14px;margin-top:13px}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.metrics>div{background:#f0f6f2;padding:15px;border-radius:11px;min-width:0}.metrics span{display:block;font-size:14px;color:#4d6b5e}.metrics strong{display:block;font-size:clamp(21px,3.2vw,32px);letter-spacing:-1px;color:#146953;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.metrics .review{background:#fff5dc}.metrics .review strong{color:#8c6117}.filters{display:flex;gap:6px;margin:20px 0 10px;overflow-x:auto}.filters button{background:transparent;border:1px solid transparent;border-radius:8px;padding:9px 12px;white-space:nowrap;color:#577264;font-size:14px;font-weight:650}.filters button.active{background:#e7f2ec;border-color:#c4dbce;color:#135940}.record{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:12px;align-items:center;border-bottom:1px solid var(--border);padding:13px 0}.record:last-child{border-bottom:0}.record strong{display:block;font-size:15px;overflow-wrap:anywhere}.record small{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}.status{font-size:13px;font-weight:750;color:#8c6117}.status.ok{color:#146953}.empty{padding:25px;text-align:center;color:var(--muted)}.how{padding:20px 7px}.how-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}.how p{color:#5b6d67;font-size:15px}.how h3{margin-bottom:0;font-size:17px}.how details{margin-top:18px;border-top:1px solid var(--border);padding-top:15px}.how summary{font-weight:650;cursor:pointer}footer{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap;max-width:1000px;margin:auto;padding:0 24px 30px;color:var(--muted);font-size:13px}@media(max-width:640px){main{padding:0 15px 25px}.top-inner{padding:13px 15px}.intro{padding:33px 2px 25px}.intro p{font-size:16px}.workspace,.results{padding:16px;border-radius:15px}.uploads,.how-grid{grid-template-columns:1fr;gap:12px}.settings{grid-template-columns:1fr;gap:0}.metrics{grid-template-columns:1fr}.metrics>div{display:flex;align-items:center;justify-content:space-between;gap:10px}.section-heading{align-items:start}.section-heading h2{font-size:21px}.record{grid-template-columns:1fr 1fr;gap:6px 12px}.record>div:first-child{grid-column:1/-1}.privacy{font-size:12px}.how-grid p{margin-top:7px}}
+</style></head><body>
+<header class="top"><div class="top-inner"><a class="brand" href="./"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5 9 17l11-11"/><path d="M4 19h16"/></svg></span>Payout<span>Check</span></a><span class="privacy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg> Local processing</span></div></header>
+<main><section class="intro"><div class="eyebrow">ETSY DEPOSIT VERIFICATION</div><h1>Did every payout<br>reach your bank?</h1><p>Compare reported Etsy deposits with your bank statement. See matched transactions and the differences that need a closer look.</p><div class="intro-actions"><button id="demo" class="secondary">Try sample data</button><a href="#how">How to export your files</a></div></section>
+<section class="workspace" aria-label="Compare payout files"><div class="section-heading"><div><h2>Compare your files</h2><p>Select two CSVs to start. USD only.</p></div><button id="reset" class="text-button">Clear all</button></div>
+<div class="uploads"><section class="upload-card"><div class="upload-head"><span class="file-icon etsy">E</span><div><h3>Etsy payments deposits</h3><p>Marketplace reported payout list</p></div></div><label class="drop" id="payout-drop" tabindex="0"><input id="payout-file" type="file" accept=".csv,text/csv"><span class="upload-icon">＋</span><strong id="payout-name">Choose CSV file</strong><small>or drag and drop</small></label><div class="mapping" id="payout-map" hidden></div></section>
+<section class="upload-card"><div class="upload-head"><span class="file-icon bank">▤</span><div><h3>Bank statement</h3><p>Deposits received in your account</p></div></div><label class="drop" id="bank-drop" tabindex="0"><input id="bank-file" type="file" accept=".csv,text/csv"><span class="upload-icon">＋</span><strong id="bank-name">Choose CSV file</strong><small>or drag and drop</small></label><div class="mapping" id="bank-map" hidden></div></section></div>
+<div class="settings"><label>Matching window<select id="window"><option value="0">Same business day</option><option value="1">± 1 business day</option><option value="2">± 2 business days</option><option value="3" selected>± 3 business days</option><option value="4">± 4 business days</option><option value="5">± 5 business days</option></select></label><p>Exact USD amounts, one-to-one candidates. Weekends excluded; holidays aren't accounted for.</p></div>
+<div id="notice" role="status" class="notice" hidden></div><button class="primary" id="compare" disabled>Compare deposits</button><p class="quiet">No uploads, no bank login. CSV contents are processed in memory on this device.</p></section>
+<section id="results" class="results" hidden aria-live="polite"><div class="section-heading"><div><div id="sample-label" class="eyebrow" hidden>ILLUSTRATIVE SAMPLE</div><h2>Reconciliation results</h2><p id="summary"></p></div><button id="download" class="secondary">Download CSV</button></div><div class="metrics"><div><span>Reported payouts</span><strong id="total">—</strong></div><div><span>Matched by amount & date</span><strong id="matched">—</strong></div><div class="review"><span>Unresolved payout amount</span><strong id="unresolved">—</strong></div></div><div id="quality" class="quality"></div><div class="filters"><button data-filter="review" class="active">Needs review <span id="review-count"></span></button><button data-filter="matched">Matched</button><button data-filter="bank">Unlinked bank credits</button><button data-filter="invalid">Excluded / invalid</button></div><div id="rows"></div><p class="quiet">A match is a candidate based on amount and date, not proof of transfer. Unmatched deposits do not establish missing money. Check source records, timing, and account coverage before acting.</p></section>
+<section class="how" id="how"><h2>Where to find your CSVs</h2><div class="how-grid"><div><h3>Etsy Payments</h3><p>Shop Manager → Settings → Options → Download Data. Choose <strong>Etsy Payments deposits</strong>, then the relevant month or year.</p><a href="https://help.etsy.com/hc/en-us/articles/360000343328-How-to-Download-a-Spreadsheet-of-Your-Sold-Transactions" target="_blank" rel="noopener noreferrer">Etsy export instructions</a></div><div><h3>Your bank</h3><p>Download transactions as CSV for the same period, including several extra days on both ends. Use the credit/amount column and filter by an Etsy descriptor where available.</p></div></div><details><summary>What this does and does not verify</summary><p>Supports comma-separated USD deposit and bank transaction files with ISO or US month/day/year dates. Map the columns yourself if headers differ. The checker does not reconcile order fees, tax, reserves or currency conversion, infer split deposits, or guarantee the bank's actual settlement. Duplicate candidate matches are flagged rather than guessed. This is a record-comparison tool, not tax or accounting advice.</p></details></section></main><footer><span>Payout Check · Independent utility, not affiliated with Etsy.</span><span>Free evaluation version · No paid checkout yet.</span></footer><script>/* Payout Check: pure, local CSV reconciliation. USD only. */
+(function(root){
+'use strict';
+function parseCSV(input){
+ const text=String(input).replace(/^\uFEFF/,''); const result=[]; let row=[],cell='',quoted=false,closed=false;
+ for(let i=0;i<text.length;i++){
+   const c=text[i];
+   if(quoted){ if(c==='"'){if(text[i+1]==='"'){cell+='"';i++;}else{quoted=false;closed=true;}}else cell+=c; continue; }
+   if(c==='"'&&!cell&&!closed){quoted=true;continue;}
+   if(c===','){row.push(cell);cell='';closed=false;continue;}
+   if(c==='\r'||c==='\n'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cell);if(row.some(v=>v.trim()!==''))result.push(row);row=[];cell='';closed=false;continue;}
+   if(closed)throw Error('Unexpected characters after a quoted CSV field.');
+   if(c==='"')throw Error('Unexpected quotation mark in a CSV field.');
+   cell+=c;
+ }
+ if(quoted)throw Error('A quoted CSV field was not closed.');
+ row.push(cell);if(row.some(v=>v.trim()!==''))result.push(row);
+ if(result.length<2)throw Error('CSV must contain a header and at least one data row.');
+ if(result.length>50001)throw Error('Maximum 50,000 data rows per file.');
+ const headers=result.shift().map(x=>x.trim());
+ if(headers.length<2)throw Error('Expected comma-separated CSV with at least two columns.');
+ if(result.some(r=>r.length!==headers.length))throw Error('Some rows have a different number of columns than the header.');
+ return {headers,rows:result};
+}
+function parseDate(v){
+ const s=String(v).trim();let y,m,d;let t;
+ if(t=s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ]\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)?$/)){[,y,m,d]=t;}
+ else if(t=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)){[,m,d,y]=t;}
+ else return null;
+ y=+y;m=+m;d=+d; if(y<1900||y>2200)return null; const dt=new Date(Date.UTC(y,m-1,d));
+ if(dt.getUTCFullYear()!==y||dt.getUTCMonth()!==m-1||dt.getUTCDate()!==d)return null;
+ return Math.floor(dt.getTime()/86400000);
+}
+function dateText(day){return new Date(day*86400000).toISOString().slice(0,10);}
+function cents(value){
+ let s=String(value).trim();let neg=false;
+ if(/^\(.*\)$/.test(s)){neg=true;s=s.slice(1,-1).trim();}
+ if(s.startsWith('-')){if(neg)return null;neg=true;s=s.slice(1).trim();}
+ s=s.replace(/^USD\s*/i,'').replace(/^\$/,'').trim();
+ if(!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(s))return null;
+ const [a,b='']=s.replace(/,/g,'').split('.');let n=Number(a)*100+Number(b.padEnd(2,'0'));
+ return Number.isSafeInteger(n)&&n<=1e12?(neg?-n:n):null;
+}
+function guess(headers,kind){
+ const pattern={date:/^(deposit date|payout date|date|posting date|posted date|transaction date|payment date|date posted|effective date)$/i,amount:/^(deposit amount|payout amount|amount|net amount|net|credit|credits|deposit|deposits|transaction amount|total)$/i,description:/^(description|memo|details|transaction description|payee|name|merchant|reference|transaction type)$/i};
+ return headers.findIndex(h=>pattern[kind].test(h.trim()));
+}
+function normalize(table,map,opt={}){
+ const date=Number(map.date),amount=Number(map.amount),desc=map.desc===''||map.desc==null?-1:Number(map.desc);
+ if(map.date===''||map.amount===''||date===amount||!Number.isInteger(date)||!Number.isInteger(amount)||date<0||amount<0||date>=table.headers.length||amount>=table.headers.length)throw Error('Choose different date and amount columns.');
+ const term=String(opt.filter||'').trim().toLowerCase();
+ if(term&&(desc<0||desc>=table.headers.length))throw Error('Choose a description column to use a text filter.');
+ const records=[],excluded=[],invalid=[];
+ table.rows.forEach((r,i)=>{
+  const entry={row:i+2,rawDate:r[date],rawAmount:r[amount],desc:desc>=0?r[desc]||'':''};
+  if(term&&!entry.desc.toLowerCase().includes(term)){excluded.push({...entry,reason:'Description filter'});return;}
+  if(opt.positiveOnly&&String(r[amount]).trim()===''){excluded.push({...entry,reason:'Blank amount'});return;}
+  const day=parseDate(r[date]),n=cents(r[amount]);
+  if(day===null||n===null){invalid.push({...entry,reason:day===null?'Unsupported or invalid date':'Unsupported or invalid amount'});return;}
+  const value=opt.invert?-n:n;
+  if(value<=0){if(opt.positiveOnly){excluded.push({...entry,reason:'Non-positive amount'});return;}invalid.push({...entry,reason:'Payout must be positive'});return;}
+  records.push({...entry,day,amount:value});
+ });
+ return {records,excluded,invalid};
+}
+function businessDistance(a,b){
+ let start=Math.min(a,b),end=Math.max(a,b);
+ let weeks=Math.floor((end-start)/7),n=weeks*5;start+=weeks*7;
+ for(let d=start+1;d<=end;d++){const weekday=new Date(d*86400000).getUTCDay();if(weekday!==0&&weekday!==6)n++;}
+ return n;
+}
+function match(payouts,bank,window=3){
+ if(!Number.isInteger(window)||window<0||window>5)throw Error('Choose a date window from 0 to 5 business days.');
+ const buckets=new Map();bank.forEach((b,j)=>{if(!buckets.has(b.amount))buckets.set(b.amount,[]);buckets.get(b.amount).push(j);});
+ const possible=payouts.map(p=>(buckets.get(p.amount)||[]).filter(j=>businessDistance(p.day,bank[j].day)<=window));
+ const reverse=bank.map(()=>0);possible.forEach(list=>list.forEach(j=>reverse[j]++));
+ const used=new Set();let matched=0;
+ const results=payouts.map((p,i)=>{const options=possible[i];if(options.length===1&&reverse[options[0]]===1){const b=bank[options[0]];used.add(options[0]);matched+=p.amount;return {status:'Matched by amount & date',payout:p,bank:b,candidates:1};}return {status:options.length?'Ambiguous match':'Needs review',payout:p,bank:null,candidates:options.length};});
+ const unused=bank.filter((_,j)=>!used.has(j)).map((b)=>({status:'Unlinked bank credit',payout:null,bank:b,candidates:0}));
+ const total=payouts.reduce((s,p)=>s+p.amount,0),bankTotal=bank.reduce((s,p)=>s+p.amount,0);
+ if(!Number.isSafeInteger(total)||!Number.isSafeInteger(bankTotal))throw Error('Total exceeds safe calculation range.');
+ return {results,unused,total,matched,bankTotal,unresolved:total-matched,matchedCount:used.size,reviewCount:results.length-used.size};
+}
+function csvCell(v){let s=String(v??'');if(/^[\t\r\n ]*[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
+function exportCSV(result){const output=[['Status','Payout source row','Payout date','Payout USD','Bank source row','Bank date','Bank USD','Bank description','Candidate count']];
+ for(const x of [...result.results,...result.unused])output.push([x.status,x.payout?.row,x.payout?dateText(x.payout.day):'',x.payout?(x.payout.amount/100).toFixed(2):'',x.bank?.row,x.bank?dateText(x.bank.day):'',x.bank?(x.bank.amount/100).toFixed(2):'',x.bank?.desc,x.candidates]);
+ return output.map(r=>r.map(csvCell).join(',')).join('\r\n');}
+const api={parseCSV,parseDate,dateText,cents,guess,normalize,businessDistance,match,exportCSV};if(typeof module!=='undefined')module.exports=api;else root.PayoutEngine=api;
+})(typeof globalThis!=='undefined'?globalThis:this);
+</script><script>'use strict';
+const E=window.PayoutEngine,$=id=>document.getElementById(id),money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);
+const files={payout:null,bank:null};let result=null,quality=null,sample=false,filter='review';
+const examplePayout='Deposit Date,Deposit Amount\n2026-12-01,1250.00\n2026-12-04,870.50\n2026-12-09,650.00\n2026-12-15,1327.85\n2026-12-21,110.00\n2026-12-23,77.25';
+const exampleBank='Posting Date,Description,Amount\n2026-12-02,ETSY PAYMENTS,1250.00\n2026-12-07,ETSY PAYMENTS,870.50\n2026-12-10,ETSY PAYMENTS,650.00\n2026-12-16,ETSY PAYMENTS,1327.85\n2026-12-24,ETSY PAYMENTS,70.00\n2026-12-22,OTHER DEPOSIT,600.00\n2026-12-23,CARD PURCHASE,-45.00';
+function notice(msg){$('notice').hidden=!msg;$('notice').textContent=msg||'';}
+function invalidate(){result=null;quality=null;$('results').hidden=true;$('compare').disabled=!files.payout||!files.bank;notice('');}
+function node(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
+function selectField(parent,kind,field,title,table,allowNone=false){
+ const label=node('label',title),select=node('select');select.id=kind+'-'+field;
+ if(allowNone)select.add(new Option('None',''));else select.add(new Option('Select a column',''));
+ table.headers.forEach((h,i)=>select.add(new Option(h||'Column '+(i+1),String(i))));
+ const guess=E.guess(table.headers,field==='desc'?'description':field);select.value=guess>=0?String(guess):'';
+ select.addEventListener('change',invalidate);label.append(select);parent.append(label);
+}
+function mapping(kind,table){
+ const parent=$(kind+'-map');parent.replaceChildren();parent.hidden=false;
+ parent.append(node('small',table.rows.length.toLocaleString()+' CSV data rows'));
+ selectField(parent,kind,'date','Date column',table);
+ selectField(parent,kind,'amount','Amount column (USD)',table);
+ selectField(parent,kind,'desc','Description / reference (optional)',table,true);
+ if(kind==='bank'){
+  const label=node('label','Bank description contains (recommended)');const input=node('input');input.type='text';input.id='bank-filter';input.placeholder='e.g. ETSY';input.value=sample?'ETSY':'';input.addEventListener('input',invalidate);label.append(input);parent.append(label);
+  const inv=node('label',undefined,'check');const check=node('input');check.type='checkbox';check.id='bank-invert';check.addEventListener('change',invalidate);inv.append(check,document.createTextNode('Deposits are negative in this export'));parent.append(inv);
+ }
+}
+function setFile(kind,text,name){const table=E.parseCSV(text);files[kind]=table;$(kind+'-name').textContent=name;$(kind+'-drop').classList.add('loaded');mapping(kind,table);invalidate();}
+async function loadFile(kind,file){if(!file)return;sample=false;files[kind]=null;$(kind+'-map').hidden=true;$(kind+'-name').textContent='Choose CSV file';$(kind+'-drop').classList.remove('loaded');invalidate();
+ try{if(file.size>10*1024*1024)throw Error('File exceeds 10 MB. Export a shorter period.');setFile(kind,await file.text(),file.name);}catch(e){notice((kind==='payout'?'Etsy file: ':'Bank file: ')+e.message);}
+}
+for(const kind of ['payout','bank']){
+ const input=$(kind+'-file'),drop=$(kind+'-drop');input.addEventListener('change',()=>loadFile(kind,input.files[0]));
+ drop.addEventListener('keydown',e=>{if(e.target===drop&&(e.key==='Enter'||e.key===' ')){e.preventDefault();input.click();}});
+ drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('dragging');});
+ drop.addEventListener('dragleave',()=>drop.classList.remove('dragging'));
+ drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('dragging');loadFile(kind,e.dataTransfer.files[0]);});
+}
+function readMap(kind){return {date:$(kind+'-date').value,amount:$(kind+'-amount').value,desc:$(kind+'-desc').value};}
+function clearAll(){sample=false;for(const kind of ['payout','bank']){files[kind]=null;$(kind+'-file').value='';$(kind+'-name').textContent='Choose CSV file';$(kind+'-drop').classList.remove('loaded');$(kind+'-map').replaceChildren();$(kind+'-map').hidden=true;}$('window').value='3';invalidate();}
+$('reset').addEventListener('click',clearAll);
+$('window').addEventListener('change',invalidate);
+$('demo').addEventListener('click',()=>{clearAll();sample=true;setFile('payout',examplePayout,'sample_etsy_deposits.csv');setFile('bank',exampleBank,'sample_bank_transactions.csv');compare();});
+$('compare').addEventListener('click',compare);
+function compare(){
+ try{
+  const p=E.normalize(files.payout,readMap('payout')),b=E.normalize(files.bank,readMap('bank'),{positiveOnly:true,filter:$('bank-filter').value,invert:$('bank-invert').checked});
+  if(!p.records.length)throw Error('No valid positive payout rows. Check column selections and USD date formats.');
+  result=E.match(p.records,b.records,Number($('window').value));quality={p,b};notice('');
+  $('total').textContent=money(result.total);$('matched').textContent=money(result.matched);$('unresolved').textContent=money(result.unresolved);$('review-count').textContent='('+result.reviewCount+')';
+  $('summary').textContent=result.matchedCount+' of '+p.records.length+' valid payout records matched; '+result.reviewCount+' need review.';
+  $('sample-label').hidden=!sample;
+  const messages=[];
+  if(!$('bank-filter').value.trim())messages.push('No bank description filter is set. Unrelated credits may match by coincidence.');
+  if(p.invalid.length+b.invalid.length)messages.push((p.invalid.length+b.invalid.length)+' invalid rows are not included in totals.');
+  if(b.excluded.length)messages.push(b.excluded.length+' bank rows excluded by the selected filter or credit-only matching.');
+  if(!b.records.length)messages.push('No eligible bank credits; review settings and statement coverage.');
+  messages.push('Amounts use only the selected positive payout rows. Review source coverage before relying on results.');
+  $('quality').textContent=messages.join(' ');
+  $('results').hidden=false;setFilter('review');$('results').scrollIntoView({behavior:'smooth',block:'start'});
+ }catch(e){invalidate();notice(e.message);}
+}
+function setFilter(f){filter=f;document.querySelectorAll('[data-filter]').forEach(btn=>{btn.classList.toggle('active',btn.dataset.filter===f);btn.setAttribute('aria-pressed',btn.dataset.filter===f?'true':'false');});render();}
+document.querySelectorAll('[data-filter]').forEach(btn=>btn.addEventListener('click',()=>setFilter(btn.dataset.filter)));
+function item(status,first,second,ok=false){const rec=node('div',undefined,'record'),left=node('div');left.append(node('span',status,'status'+(ok?' ok':'')));rec.append(left);for(const part of [first,second]){const col=node('div');col.append(node('strong',part[0]),node('small',part[1]));rec.append(col);}return rec;}
+function render(){
+ const list=$('rows');list.replaceChildren();if(!result)return;
+ let data=[];
+ if(filter==='invalid'){
+  for(const [kind,rows] of [['Etsy',quality.p.invalid],['Bank',quality.b.invalid],['Bank',quality.b.excluded]])for(const r of rows)data.push(item(r.reason,[kind+' row '+r.row,r.rawDate],[(r.rawAmount||'—'),r.desc]));
+ }else {
+  const records=filter==='bank'?result.unused:result.results.filter(x=>filter==='matched'?!!x.bank:!x.bank);
+  for(const x of records){const p=x.payout,b=x.bank;data.push(item(x.status,p?[money(p.amount),'Payout '+E.dateText(p.day)+' · row '+p.row]:['—','No linked payout'],b?[money(b.amount),'Bank '+E.dateText(b.day)+' · row '+b.row+' '+b.desc]:['—',x.candidates?x.candidates+' possible bank match(es)':'No unique exact match'],!!p&&!!b));}
+ }
+ if(!data.length)list.append(node('div','No records in this view.','empty'));
+ else{const limit=500;list.append(...data.slice(0,limit));if(data.length>limit)list.append(node('p','Showing first '+limit+' of '+data.length+' records. The CSV includes all reconciliation records.','quiet'));}
+}
+$('download').addEventListener('click',()=>{if(!result)return;const blob=new Blob([E.exportCSV(result)],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=node('a');a.href=url;a.download=(sample?'sample-':'')+'payout-check-report.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+</script></body></html>
